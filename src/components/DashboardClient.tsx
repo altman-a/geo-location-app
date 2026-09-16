@@ -70,16 +70,17 @@ function needsAttention(a: AssetWithLocation): boolean {
   return stale || overdue;
 }
 
+type TileFilter = AssetStatus | "attention" | "all";
+
 export default function DashboardClient({ assets }: { assets: AssetWithLocation[] }) {
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<AssetStatus | "all">("all");
-  const [attentionOnly, setAttentionOnly] = useState(false);
+  const [filter, setFilter] = useState<TileFilter>("all");
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return assets.filter((a) => {
-      if (statusFilter !== "all" && a.status !== statusFilter) return false;
-      if (attentionOnly && !needsAttention(a)) return false;
+      if (filter === "attention" && !needsAttention(a)) return false;
+      if (filter !== "all" && filter !== "attention" && a.status !== filter) return false;
       if (!q) return true;
       return (
         a.name.toLowerCase().includes(q) ||
@@ -89,7 +90,7 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
         a.site_reference.toLowerCase().includes(q)
       );
     });
-  }, [assets, query, statusFilter, attentionOnly]);
+  }, [assets, query, filter]);
 
   const points = filtered
     .filter((a) => a.latitude != null && a.longitude != null)
@@ -108,12 +109,13 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
       <div className="flex flex-wrap gap-3">
         {ASSET_STATUSES.map((s) => {
           const count = assets.filter((a) => a.status === s).length;
+          const active = filter === s;
           return (
             <button
               key={s}
-              onClick={() => setStatusFilter(statusFilter === s ? "all" : s)}
+              onClick={() => setFilter(active ? "all" : s)}
               className={`rounded-lg border px-4 py-2.5 text-left shadow-sm transition-colors ${
-                statusFilter === s ? "border-brand-500 bg-brand-50" : "border-neutral-200 bg-white hover:bg-neutral-50"
+                active ? "border-brand-500 bg-brand-50" : "border-neutral-200 bg-white hover:bg-neutral-50"
               }`}
             >
               <div className="text-2xl font-extrabold text-neutral-900">{count}</div>
@@ -122,13 +124,19 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
           );
         })}
         <button
-          onClick={() => setAttentionOnly((v) => !v)}
+          onClick={() => setFilter(filter === "attention" ? "all" : "attention")}
           className={`rounded-lg border px-4 py-2.5 text-left shadow-sm transition-colors ${
-            attentionOnly ? "border-amber-500 bg-amber-50" : "border-neutral-200 bg-white hover:bg-neutral-50"
+            filter === "attention" ? "border-amber-500 bg-amber-50" : "border-neutral-200 bg-white hover:bg-neutral-50"
           }`}
         >
-          <div className="text-2xl font-extrabold text-amber-700">{attentionCount}</div>
-          <div className="text-xs font-bold uppercase tracking-wide text-amber-700">Needs Attention</div>
+          <div className={`text-2xl font-extrabold ${filter === "attention" ? "text-amber-700" : "text-neutral-900"}`}>
+            {attentionCount}
+          </div>
+          <div
+            className={`text-xs font-bold uppercase tracking-wide ${filter === "attention" ? "text-amber-700" : "text-neutral-500"}`}
+          >
+            Needs Attention
+          </div>
         </button>
       </div>
 
@@ -155,14 +163,8 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
           />
         </div>
         <div className="flex items-center gap-2">
-          {(statusFilter !== "all" || attentionOnly) && (
-            <button
-              onClick={() => {
-                setStatusFilter("all");
-                setAttentionOnly(false);
-              }}
-              className="text-sm text-neutral-500 hover:text-neutral-700"
-            >
+          {filter !== "all" && (
+            <button onClick={() => setFilter("all")} className="text-sm text-neutral-500 hover:text-neutral-700">
               Clear filters
             </button>
           )}
