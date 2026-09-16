@@ -19,6 +19,9 @@ export default function Nav() {
           <a href="/" className="hover:text-brand-400">
             Dashboard
           </a>
+          <Link href="/analytics" className="hover:text-brand-400">
+            Analytics
+          </Link>
           <LogoutButton />
           <Link href="/assets/new" className="btn-primary">
             + Add Asset
