@@ -80,7 +80,7 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
           <svg
             viewBox="0 0 20 20"
             fill="currentColor"
-            className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400"
           >
             <path
               fillRule="evenodd"
@@ -92,21 +92,18 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by name, ID, or type..."
-            className="w-full rounded-lg border border-slate-300 py-2 pl-8 pr-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+            className="w-full rounded-lg border border-neutral-300 py-2 pl-8 pr-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
           />
         </div>
-        <button
-          onClick={() => downloadCsv(filtered)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-        >
+        <button onClick={() => downloadCsv(filtered)} className="btn-secondary">
           Export CSV (Excel)
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <thead className="bg-neutral-50 text-xs font-semibold uppercase tracking-wide text-neutral-500">
               <tr>
                 <th className="px-4 py-3">Name</th>
                 <th className="px-4 py-3">Type</th>
@@ -117,7 +114,7 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
                 <th className="px-4 py-3">By</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-neutral-100">
               {filtered.map((a) => (
                 <tr key={a.id} className="hover:bg-brand-50/40">
                   <td className="px-4 py-3">
@@ -125,9 +122,9 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
                       {a.name}
                     </Link>
                   </td>
-                  <td className="px-4 py-3 text-slate-600">{a.asset_type || "—"}</td>
-                  <td className="px-4 py-3 font-mono text-xs text-slate-500">{a.id}</td>
-                  <td className="px-4 py-3 text-slate-600">
+                  <td className="px-4 py-3 text-neutral-600">{a.asset_type || "—"}</td>
+                  <td className="px-4 py-3 font-mono text-xs text-neutral-500">{a.id}</td>
+                  <td className="px-4 py-3 text-neutral-600">
                     {a.location_note ? (
                       a.latitude != null && a.longitude != null ? (
                         <a
@@ -144,23 +141,23 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
                     ) : a.latitude != null ? (
                       "Address unavailable"
                     ) : (
-                      <span className="text-slate-400">Not scanned yet</span>
+                      <span className="text-neutral-400">Not scanned yet</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 font-mono text-xs text-slate-500">
+                  <td className="px-4 py-3 font-mono text-xs text-neutral-500">
                     {a.latitude != null && a.longitude != null
                       ? `${a.latitude.toFixed(5)}, ${a.longitude.toFixed(5)}`
                       : "—"}
                   </td>
-                  <td className="px-4 py-3 text-slate-600">
+                  <td className="px-4 py-3 text-neutral-600">
                     {a.scanned_at ? new Date(a.scanned_at).toLocaleString() : "—"}
                   </td>
-                  <td className="px-4 py-3 text-slate-600">{a.scanned_by || "—"}</td>
+                  <td className="px-4 py-3 text-neutral-600">{a.scanned_by || "—"}</td>
                 </tr>
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center text-slate-400">
+                  <td colSpan={7} className="px-4 py-10 text-center text-neutral-400">
                     No assets match your search.
                   </td>
                 </tr>

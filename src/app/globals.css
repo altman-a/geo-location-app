@@ -1,29 +1,30 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f4f4f2;
+  --foreground: #141414;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-poppins);
   --font-mono: var(--font-geist-mono);
 
-  /* Brand color scale - swap these to real brand colors whenever you have
-     them. Everything in the app uses brand color utilities rather than a
-     hardcoded color, so changing the values here re-themes the app. */
-  --color-brand-50: #eff6ff;
-  --color-brand-100: #dbeafe;
-  --color-brand-200: #bfdbfe;
-  --color-brand-300: #93c5fd;
-  --color-brand-400: #60a5fa;
-  --color-brand-500: #3b82f6;
-  --color-brand-600: #2563eb;
-  --color-brand-700: #1d4ed8;
-  --color-brand-800: #1e40af;
-  --color-brand-900: #1e3a8a;
+  /* Brand color scale, sampled from rockwoodrecycling.com (grass green +
+     near-black type). Everything in the app uses brand color utilities
+     rather than a hardcoded color, so changing the values here re-themes
+     the app if you land on different/official brand colors later. */
+  --color-brand-50: #f2f8ea;
+  --color-brand-100: #e2f0cf;
+  --color-brand-200: #c7e2a3;
+  --color-brand-300: #a6cf74;
+  --color-brand-400: #86ba4d;
+  --color-brand-500: #6ba332;
+  --color-brand-600: #5a9026;
+  --color-brand-700: #477420;
+  --color-brand-800: #395c1e;
+  --color-brand-900: #304c1c;
 }
 
 /*
@@ -39,7 +40,22 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Shared pill-button shapes, matching the rounded-pill CTA style. */
+@layer components {
+  .btn-primary {
+    @apply rounded-full bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-700 disabled:opacity-50;
+  }
+  .btn-secondary {
+    @apply rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-sm font-bold text-neutral-800 shadow-sm transition-colors hover:bg-neutral-50 disabled:opacity-50;
+  }
+  .btn-danger {
+    @apply rounded-full border border-red-200 px-5 py-2.5 text-sm font-bold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50;
+  }
+  .eyebrow {
+    @apply text-sm font-bold uppercase tracking-wide text-brand-600;
+  }
 }
 
 @media print {

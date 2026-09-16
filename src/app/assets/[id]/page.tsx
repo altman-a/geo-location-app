@@ -18,18 +18,16 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
   const qr = await qrDataUrl(scanUrl);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-neutral-50">
       <div className="print:hidden">
         <Nav />
       </div>
       <main className="mx-auto max-w-6xl px-4 py-8">
         <div className="mb-6 flex flex-wrap items-start justify-between gap-6 print:block">
           <div className="print:hidden">
-            <p className="text-sm font-medium uppercase tracking-wide text-brand-600">
-              {asset.asset_type || "Asset"}
-            </p>
-            <h1 className="text-2xl font-bold text-slate-900">{asset.name}</h1>
-            <p className="font-mono text-xs text-slate-400">{formatAssetId(asset.id)}</p>
+            <p className="eyebrow">{asset.asset_type || "Asset"}</p>
+            <h1 className="text-3xl font-extrabold text-neutral-900">{asset.name}</h1>
+            <p className="font-mono text-xs text-neutral-400">{formatAssetId(asset.id)}</p>
           </div>
           <PrintLabel
             assetId={formatAssetId(asset.id)}

@@ -11,7 +11,7 @@ export default function LogoutButton() {
         router.replace("/login");
         router.refresh();
       }}
-      className="ml-1 rounded px-3 py-1.5 text-brand-50 hover:bg-brand-600 hover:text-white"
+      className="hover:text-brand-600"
     >
       Sign out
     </button>

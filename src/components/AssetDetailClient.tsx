@@ -48,11 +48,11 @@ export default function AssetDetailClient({
       <MapLoader points={latest.length ? latest : points} height={300} />
 
       <div>
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Scan history</h2>
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">Scan history</h2>
+        <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <thead className="bg-neutral-50 text-xs font-semibold uppercase tracking-wide text-neutral-500">
                 <tr>
                   <th className="px-4 py-3">When</th>
                   <th className="px-4 py-3">Location</th>
@@ -61,28 +61,28 @@ export default function AssetDetailClient({
                   <th className="px-4 py-3">By</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-neutral-100">
                 {scans.map((s) => (
                   <tr key={s.id}>
-                    <td className="px-4 py-3 text-slate-700">{new Date(s.scanned_at).toLocaleString()}</td>
-                    <td className="px-4 py-3 text-slate-600">
+                    <td className="px-4 py-3 text-neutral-700">{new Date(s.scanned_at).toLocaleString()}</td>
+                    <td className="px-4 py-3 text-neutral-600">
                       {s.location_note ||
                         (s.latitude != null && s.longitude != null ? "Address unavailable" : "—")}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-500">
+                    <td className="px-4 py-3 font-mono text-xs text-neutral-500">
                       {s.latitude != null && s.longitude != null
                         ? `${s.latitude.toFixed(5)}, ${s.longitude.toFixed(5)}`
                         : "—"}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">
+                    <td className="px-4 py-3 text-neutral-600">
                       {s.accuracy ? `±${Math.round(s.accuracy)} m` : "—"}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{s.scanned_by || "—"}</td>
+                    <td className="px-4 py-3 text-neutral-600">{s.scanned_by || "—"}</td>
                   </tr>
                 ))}
                 {scans.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
+                    <td colSpan={5} className="px-4 py-8 text-center text-neutral-400">
                       Not scanned yet. Print the label below and scan it once it&apos;s on the asset.
                     </td>
                   </tr>
@@ -96,9 +96,9 @@ export default function AssetDetailClient({
       <button
         onClick={onDelete}
         disabled={deleting}
-        className="self-start rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+        className="btn-danger self-start"
       >
-        {deleting ? "Deleting..." : "Delete asset"}
+        {deleting ? "Deleting..." : "Delete Asset"}
       </button>
     </div>
   );

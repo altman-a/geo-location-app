@@ -6,7 +6,7 @@ import type { MapPoint } from "./AssetMap";
 const AssetMap = dynamic(() => import("./AssetMap"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-80 items-center justify-center rounded-xl border border-slate-200 bg-white text-sm text-slate-400 shadow-sm">
+    <div className="flex h-80 items-center justify-center rounded-xl border border-neutral-200 bg-white text-sm text-neutral-400 shadow-sm">
       Loading map...
     </div>
   ),
