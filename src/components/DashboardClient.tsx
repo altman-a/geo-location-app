@@ -24,6 +24,7 @@ function downloadCsv(assets: AssetWithLocation[]) {
     "Asset ID",
     "Name",
     "Type",
+    "Quantity",
     "Status",
     "Customer",
     "Job/Site",
@@ -41,6 +42,7 @@ function downloadCsv(assets: AssetWithLocation[]) {
     a.id,
     a.name,
     a.asset_type,
+    a.quantity,
     a.status,
     a.customer_name,
     a.site_reference,
@@ -115,7 +117,7 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
               key={s}
               onClick={() => setFilter(active ? "all" : s)}
               className={`rounded-lg border px-4 py-2.5 text-left shadow-sm transition-colors ${
-                active ? "border-brand-500 bg-brand-50" : "border-neutral-200 bg-white hover:bg-neutral-50"
+                active ? "border-brand-500 bg-brand-50" : "border-neutral-300 bg-white hover:bg-neutral-50"
               }`}
             >
               <div className="text-2xl font-extrabold text-neutral-900">{count}</div>
@@ -126,7 +128,7 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
         <button
           onClick={() => setFilter(filter === "attention" ? "all" : "attention")}
           className={`rounded-lg border px-4 py-2.5 text-left shadow-sm transition-colors ${
-            filter === "attention" ? "border-amber-500 bg-amber-50" : "border-neutral-200 bg-white hover:bg-neutral-50"
+            filter === "attention" ? "border-amber-500 bg-amber-50" : "border-neutral-300 bg-white hover:bg-neutral-50"
           }`}
         >
           <div className={`text-2xl font-extrabold ${filter === "attention" ? "text-amber-700" : "text-neutral-900"}`}>
@@ -174,7 +176,7 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl border border-neutral-300 bg-white shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-neutral-50 text-xs font-semibold uppercase tracking-wide text-neutral-500">
@@ -183,6 +185,7 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Customer / Site</th>
                 <th className="px-4 py-3">Type</th>
+                <th className="px-4 py-3">Qty</th>
                 <th className="px-4 py-3">Current Location</th>
                 <th className="px-4 py-3">Coordinates</th>
                 <th className="px-4 py-3">Last Scanned</th>
@@ -229,6 +232,7 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
                       )}
                     </td>
                     <td className="px-4 py-3 text-neutral-600">{a.asset_type || "—"}</td>
+                    <td className="px-4 py-3 text-neutral-600">{a.quantity}</td>
                     <td className="px-4 py-3 text-neutral-600">
                       {a.location_note ? (
                         a.latitude != null && a.longitude != null ? (
@@ -263,7 +267,7 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
               })}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-10 text-center text-neutral-400">
+                  <td colSpan={9} className="px-4 py-10 text-center text-neutral-400">
                     No assets match your search.
                   </td>
                 </tr>

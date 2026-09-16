@@ -25,6 +25,7 @@ function init(): Database.Database {
       site_reference TEXT NOT NULL DEFAULT '',
       deployed_at TEXT,
       next_inspection_date TEXT,
+      quantity INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL
     );
 
@@ -48,6 +49,7 @@ function init(): Database.Database {
   addColumnIfMissing(db, "assets", "site_reference", "TEXT NOT NULL DEFAULT ''");
   addColumnIfMissing(db, "assets", "deployed_at", "TEXT");
   addColumnIfMissing(db, "assets", "next_inspection_date", "TEXT");
+  addColumnIfMissing(db, "assets", "quantity", "INTEGER NOT NULL DEFAULT 1");
   addColumnIfMissing(db, "scans", "photo_path", "TEXT");
   db.exec(`UPDATE assets SET status = 'available' WHERE status = 'active'`);
 

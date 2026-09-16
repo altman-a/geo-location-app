@@ -13,6 +13,7 @@ export default function AssetEditForm({ asset, onDone }: { asset: Asset; onDone:
   const [siteReference, setSiteReference] = useState(asset.site_reference);
   const [status, setStatus] = useState(asset.status);
   const [nextInspectionDate, setNextInspectionDate] = useState(asset.next_inspection_date ?? "");
+  const [quantity, setQuantity] = useState(String(asset.quantity));
   const [notes, setNotes] = useState(asset.notes);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -32,6 +33,7 @@ export default function AssetEditForm({ asset, onDone }: { asset: Asset; onDone:
           siteReference,
           status,
           nextInspectionDate: nextInspectionDate || null,
+          quantity: Number(quantity) || 1,
           notes,
         }),
       });
@@ -108,6 +110,16 @@ export default function AssetEditForm({ asset, onDone }: { asset: Asset; onDone:
             value={siteReference}
             onChange={(e) => setSiteReference(e.target.value)}
             placeholder="PO #, job name, etc."
+            className="rounded-lg border border-neutral-300 px-3 py-2 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-sm font-medium text-neutral-700">Quantity</label>
+          <input
+            type="number"
+            min={1}
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
             className="rounded-lg border border-neutral-300 px-3 py-2 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
           />
         </div>

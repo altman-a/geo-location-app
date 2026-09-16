@@ -51,7 +51,7 @@ export default function AssetMap({
         ];
 
   return (
-    <div style={{ height }} className="overflow-hidden rounded-xl border border-neutral-200 shadow-sm">
+    <div style={{ height }} className="overflow-hidden rounded-xl border border-neutral-300 shadow-sm">
       <MapContainer center={center} zoom={points.length === 1 ? 15 : 11} style={{ height: "100%", width: "100%" }}>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

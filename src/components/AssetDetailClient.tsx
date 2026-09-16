@@ -69,7 +69,7 @@ export default function AssetDetailClient({ asset, scans }: { asset: Asset; scan
               Edit Details
             </button>
           </div>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-5">
             <div>
               <dt className="text-neutral-500">Customer</dt>
               <dd className="font-medium text-neutral-900">{asset.customer_name || "—"}</dd>
@@ -77,6 +77,10 @@ export default function AssetDetailClient({ asset, scans }: { asset: Asset; scan
             <div>
               <dt className="text-neutral-500">Job / Site</dt>
               <dd className="font-medium text-neutral-900">{asset.site_reference || "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-neutral-500">Quantity</dt>
+              <dd className="font-medium text-neutral-900">{asset.quantity}</dd>
             </div>
             <div>
               <dt className="text-neutral-500">Days Deployed</dt>
