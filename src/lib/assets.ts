@@ -208,7 +208,23 @@ export function getScan(scanId: string): Scan | undefined {
   return db.prepare("SELECT * FROM scans WHERE id = ?").get(scanId) as Scan | undefined;
 }
 
-export function attachScanPhoto(scanId: string, photoPath: string): Scan | undefined {
-  db.prepare("UPDATE scans SET photo_path = ? WHERE id = ?").run(photoPath, scanId);
-  return getScan(scanId);
+// Attaches info to a scan after the fact - the GPS auto-submit fires as soon
+// as a location fix comes in, before there's been any time to type a name
+// or take a photo, so both get added via a follow-up update instead of
+// being required in the original scan request.
+export function updateScan(
+  scanId: string,
+  input: { scannedBy?: string; photoPath?: string }
+): Scan | undefined {
+  const current = getScan(scanId);
+  if (!current) return undefined;
+
+  const updated: Scan = {
+    ...current,
+    scanned_by: input.scannedBy !== undefined ? input.scannedBy.trim() : current.scanned_by,
+    photo_path: input.photoPath !== undefined ? input.photoPath : current.photo_path,
+  };
+
+  db.prepare("UPDATE scans SET scanned_by = @scanned_by, photo_path = @photo_path WHERE id = @id").run(updated);
+  return updated;
 }

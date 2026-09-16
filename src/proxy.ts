@@ -12,9 +12,9 @@ function isPublicScanApi(pathname: string): boolean {
   return /^\/api\/assets\/[^/]+\/scan\/?$/.test(pathname);
 }
 
-function isPublicScanPhotoApi(pathname: string): boolean {
-  // /api/scans/<id>/photo
-  return /^\/api\/scans\/[^/]+\/photo\/?$/.test(pathname);
+function isPublicScanUpdateApi(pathname: string): boolean {
+  // /api/scans/<id> - adding a name/photo to a scan already made
+  return /^\/api\/scans\/[^/]+\/?$/.test(pathname);
 }
 
 export async function proxy(req: NextRequest) {
@@ -24,7 +24,7 @@ export async function proxy(req: NextRequest) {
     PUBLIC_EXACT.has(pathname) ||
     PUBLIC_PREFIXES.some((p) => pathname.startsWith(p)) ||
     isPublicScanApi(pathname) ||
-    isPublicScanPhotoApi(pathname)
+    isPublicScanUpdateApi(pathname)
   ) {
     return NextResponse.next();
   }

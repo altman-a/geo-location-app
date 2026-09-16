@@ -29,6 +29,8 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
   const [manualAddress, setManualAddress] = useState("");
   const [manualDetails, setManualDetails] = useState("");
   const [attachingPhoto, setAttachingPhoto] = useState(false);
+  const [savingName, setSavingName] = useState(false);
+  const [nameSaved, setNameSaved] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -50,6 +52,7 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
     setStatus("locating");
     setError(null);
     setPermissionDenied(false);
+    setNameSaved(false);
 
     if (!("geolocation" in navigator)) {
       setStatus("error");
@@ -145,7 +148,7 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
     setAttachingPhoto(true);
     try {
       const dataUrl = await downscaleImageFile(file);
-      const res = await fetch(`/api/scans/${result.scanId}/photo`, {
+      const res = await fetch(`/api/scans/${result.scanId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ photoDataUrl: dataUrl }),
@@ -158,6 +161,30 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
       // attach isn't worth blocking the flow over. They can try again.
     } finally {
       setAttachingPhoto(false);
+    }
+  }
+
+  async function saveScannedBy() {
+    if (!result?.scanId || !scannedBy.trim()) return;
+
+    setSavingName(true);
+    try {
+      const res = await fetch(`/api/scans/${result.scanId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scannedBy }),
+      });
+      if (!res.ok) throw new Error("Failed to save name");
+      setNameSaved(true);
+      try {
+        localStorage.setItem(NAME_KEY, scannedBy);
+      } catch {
+        // ignore
+      }
+    } catch {
+      // Best-effort, same reasoning as the photo attach above.
+    } finally {
+      setSavingName(false);
     }
   }
 
@@ -296,13 +323,33 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
           <label className="text-sm font-medium text-neutral-700" htmlFor="scannedBy">
             Your name / initials (optional)
           </label>
-          <input
-            id="scannedBy"
-            value={scannedBy}
-            onChange={(e) => setScannedBy(e.target.value)}
-            placeholder="e.g. AJ"
-            className="rounded-lg border border-neutral-300 px-3 py-2 text-base text-neutral-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-          />
+          <div className="flex gap-2">
+            <input
+              id="scannedBy"
+              value={scannedBy}
+              onChange={(e) => {
+                setScannedBy(e.target.value);
+                setNameSaved(false);
+              }}
+              placeholder="e.g. AJ"
+              className="flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-base text-neutral-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+            />
+            {result?.scanId && (
+              <button
+                onClick={saveScannedBy}
+                disabled={savingName || !scannedBy.trim()}
+                className="btn-secondary"
+              >
+                {savingName ? "Saving..." : "Save"}
+              </button>
+            )}
+          </div>
+          {status === "success" && !result?.scanId && (
+            <p className="text-xs text-neutral-400">
+              This scan was saved offline, so the name will attach once it syncs.
+            </p>
+          )}
+          {nameSaved && <p className="text-xs text-emerald-600">Saved to this scan.</p>}
         </div>
       </div>
     </div>
