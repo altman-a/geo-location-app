@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assetExists, getAssetWithLocation, recordScan } from "@/lib/assets";
 import { geocodeAddress, reverseGeocode } from "@/lib/geocode";
+import { saveScanPhoto } from "@/lib/uploads";
 
 // Public endpoint: reached by anyone scanning the physical QR sticker on an
 // asset, so it deliberately does not require the admin passphrase (see
@@ -14,6 +15,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const body = await req.json().catch(() => null);
   const scannedBy = typeof body?.scannedBy === "string" ? body.scannedBy.slice(0, 100) : "";
+  const photoPath = typeof body?.photoDataUrl === "string" ? saveScanPhoto(body.photoDataUrl) : null;
   const hasCoords = body?.latitude != null && body?.longitude != null;
 
   if (hasCoords) {
@@ -29,14 +31,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     const locationNote = (await reverseGeocode(latitude, longitude)) ?? "";
 
-    recordScan({
+    const scan = recordScan({
       assetId: id,
       latitude,
       longitude,
       accuracy: Number.isFinite(accuracy) ? accuracy : null,
       locationNote,
+      photoPath,
       scannedBy,
     });
+
+    return NextResponse.json({ asset: getAssetWithLocation(id), scanId: scan.id });
   } else {
     // GPS wasn't available (permission denied, no fix, etc.) - fall back to a
     // typed address. Try to geocode it so it still shows up as a map pin;
@@ -54,14 +59,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const locationNote = details ? `${address} — ${details}` : address;
     const geocoded = await geocodeAddress(address);
 
-    recordScan({
+    const scan = recordScan({
       assetId: id,
       latitude: geocoded?.latitude,
       longitude: geocoded?.longitude,
       locationNote,
+      photoPath,
       scannedBy,
     });
-  }
 
-  return NextResponse.json({ asset: getAssetWithLocation(id) });
+    return NextResponse.json({ asset: getAssetWithLocation(id), scanId: scan.id });
+  }
 }

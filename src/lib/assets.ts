@@ -1,5 +1,9 @@
 import { db } from "./db";
 import { generateAssetId, normalizeAssetId } from "./ids";
+import { isAssetStatus } from "./assetStatus";
+
+export { ASSET_STATUSES, isAssetStatus } from "./assetStatus";
+export type { AssetStatus } from "./assetStatus";
 
 export type Asset = {
   id: string;
@@ -7,6 +11,10 @@ export type Asset = {
   asset_type: string;
   notes: string;
   status: string;
+  customer_name: string;
+  site_reference: string;
+  deployed_at: string | null;
+  next_inspection_date: string | null;
   created_at: string;
 };
 
@@ -15,6 +23,7 @@ export type AssetWithLocation = Asset & {
   longitude: number | null;
   accuracy: number | null;
   location_note: string | null;
+  photo_path: string | null;
   scanned_by: string | null;
   scanned_at: string | null;
   scan_count: number;
@@ -27,11 +36,20 @@ export type Scan = {
   longitude: number | null;
   accuracy: number | null;
   location_note: string;
+  photo_path: string | null;
   scanned_by: string;
   scanned_at: string;
 };
 
-export function createAsset(input: { name: string; assetType?: string; notes?: string }): Asset {
+export function createAsset(input: {
+  name: string;
+  assetType?: string;
+  notes?: string;
+  customerName?: string;
+  siteReference?: string;
+  status?: string;
+  nextInspectionDate?: string | null;
+}): Asset {
   let id = generateAssetId();
   // Extremely unlikely to collide (32^8 space), but guard anyway.
   const exists = db.prepare("SELECT 1 FROM assets WHERE id = ?");
@@ -39,27 +57,93 @@ export function createAsset(input: { name: string; assetType?: string; notes?: s
     id = generateAssetId();
   }
 
+  const status = input.status && isAssetStatus(input.status) ? input.status : "available";
+
   const asset: Asset = {
     id,
     name: input.name.trim(),
     asset_type: (input.assetType ?? "").trim(),
     notes: (input.notes ?? "").trim(),
-    status: "active",
+    status,
+    customer_name: (input.customerName ?? "").trim(),
+    site_reference: (input.siteReference ?? "").trim(),
+    deployed_at: status === "deployed" ? new Date().toISOString() : null,
+    next_inspection_date: input.nextInspectionDate || null,
     created_at: new Date().toISOString(),
   };
 
   db.prepare(
-    `INSERT INTO assets (id, name, asset_type, notes, status, created_at)
-     VALUES (@id, @name, @asset_type, @notes, @status, @created_at)`
+    `INSERT INTO assets
+       (id, name, asset_type, notes, status, customer_name, site_reference, deployed_at, next_inspection_date, created_at)
+     VALUES
+       (@id, @name, @asset_type, @notes, @status, @customer_name, @site_reference, @deployed_at, @next_inspection_date, @created_at)`
   ).run(asset);
 
   return asset;
 }
 
+export function updateAsset(
+  id: string,
+  input: {
+    name?: string;
+    assetType?: string;
+    notes?: string;
+    customerName?: string;
+    siteReference?: string;
+    status?: string;
+    nextInspectionDate?: string | null;
+  }
+): Asset | undefined {
+  const assetId = normalizeAssetId(id);
+  const current = db.prepare("SELECT * FROM assets WHERE id = ?").get(assetId) as Asset | undefined;
+  if (!current) return undefined;
+
+  const nextStatus =
+    input.status !== undefined && isAssetStatus(input.status) ? input.status : current.status;
+
+  // Track when an asset most recently went "deployed" so dwell time (days on
+  // site) can be computed; clear it once it's no longer deployed.
+  let deployedAt = current.deployed_at;
+  if (nextStatus === "deployed" && current.status !== "deployed") {
+    deployedAt = new Date().toISOString();
+  } else if (nextStatus !== "deployed") {
+    deployedAt = null;
+  }
+
+  const updated: Asset = {
+    ...current,
+    name: input.name !== undefined ? input.name.trim() : current.name,
+    asset_type: input.assetType !== undefined ? input.assetType.trim() : current.asset_type,
+    notes: input.notes !== undefined ? input.notes.trim() : current.notes,
+    customer_name: input.customerName !== undefined ? input.customerName.trim() : current.customer_name,
+    site_reference: input.siteReference !== undefined ? input.siteReference.trim() : current.site_reference,
+    status: nextStatus,
+    deployed_at: deployedAt,
+    next_inspection_date:
+      input.nextInspectionDate !== undefined ? input.nextInspectionDate || null : current.next_inspection_date,
+  };
+
+  db.prepare(
+    `UPDATE assets SET
+       name = @name,
+       asset_type = @asset_type,
+       notes = @notes,
+       customer_name = @customer_name,
+       site_reference = @site_reference,
+       status = @status,
+       deployed_at = @deployed_at,
+       next_inspection_date = @next_inspection_date
+     WHERE id = @id`
+  ).run(updated);
+
+  return updated;
+}
+
 const LIST_QUERY = `
   SELECT
-    a.id, a.name, a.asset_type, a.notes, a.status, a.created_at,
-    s.latitude, s.longitude, s.accuracy, s.location_note, s.scanned_by, s.scanned_at,
+    a.id, a.name, a.asset_type, a.notes, a.status, a.customer_name, a.site_reference,
+    a.deployed_at, a.next_inspection_date, a.created_at,
+    s.latitude, s.longitude, s.accuracy, s.location_note, s.photo_path, s.scanned_by, s.scanned_at,
     (SELECT COUNT(*) FROM scans WHERE asset_id = a.id) AS scan_count
   FROM assets a
   LEFT JOIN scans s ON s.id = (
@@ -93,6 +177,7 @@ export function recordScan(input: {
   longitude?: number | null;
   accuracy?: number | null;
   locationNote?: string;
+  photoPath?: string | null;
   scannedBy?: string;
 }): Scan {
   const scan: Scan = {
@@ -102,13 +187,14 @@ export function recordScan(input: {
     longitude: input.longitude ?? null,
     accuracy: input.accuracy ?? null,
     location_note: (input.locationNote ?? "").trim(),
+    photo_path: input.photoPath ?? null,
     scanned_by: (input.scannedBy ?? "").trim(),
     scanned_at: new Date().toISOString(),
   };
 
   db.prepare(
-    `INSERT INTO scans (id, asset_id, latitude, longitude, accuracy, location_note, scanned_by, scanned_at)
-     VALUES (@id, @asset_id, @latitude, @longitude, @accuracy, @location_note, @scanned_by, @scanned_at)`
+    `INSERT INTO scans (id, asset_id, latitude, longitude, accuracy, location_note, photo_path, scanned_by, scanned_at)
+     VALUES (@id, @asset_id, @latitude, @longitude, @accuracy, @location_note, @photo_path, @scanned_by, @scanned_at)`
   ).run(scan);
 
   return scan;
@@ -118,6 +204,11 @@ export function deleteAsset(id: string): void {
   db.prepare("DELETE FROM assets WHERE id = ?").run(normalizeAssetId(id));
 }
 
-export function setAssetStatus(id: string, status: string): void {
-  db.prepare("UPDATE assets SET status = ? WHERE id = ?").run(status, normalizeAssetId(id));
+export function getScan(scanId: string): Scan | undefined {
+  return db.prepare("SELECT * FROM scans WHERE id = ?").get(scanId) as Scan | undefined;
+}
+
+export function attachScanPhoto(scanId: string, photoPath: string): Scan | undefined {
+  db.prepare("UPDATE scans SET photo_path = ? WHERE id = ?").run(photoPath, scanId);
+  return getScan(scanId);
 }

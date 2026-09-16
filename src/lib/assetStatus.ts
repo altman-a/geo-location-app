@@ -1,0 +1,40 @@
+// Client-safe: no dependency on ./assets (which pulls in better-sqlite3),
+// so this can be imported from client components without breaking the
+// browser bundle.
+export const ASSET_STATUSES = ["available", "deployed", "maintenance", "retired"] as const;
+export type AssetStatus = (typeof ASSET_STATUSES)[number];
+
+export function isAssetStatus(value: string): value is AssetStatus {
+  return (ASSET_STATUSES as readonly string[]).includes(value);
+}
+
+export const STATUS_LABELS: Record<AssetStatus, string> = {
+  available: "Available",
+  deployed: "Deployed",
+  maintenance: "Maintenance",
+  retired: "Retired",
+};
+
+export const STATUS_BADGE_CLASSES: Record<AssetStatus, string> = {
+  available: "bg-neutral-100 text-neutral-700",
+  deployed: "bg-brand-100 text-brand-800",
+  maintenance: "bg-amber-100 text-amber-800",
+  retired: "bg-red-100 text-red-700",
+};
+
+export function daysSince(dateIso: string | null): number | null {
+  if (!dateIso) return null;
+  const ms = Date.now() - new Date(dateIso).getTime();
+  return Math.floor(ms / (1000 * 60 * 60 * 24));
+}
+
+export function daysUntil(dateIso: string | null): number | null {
+  if (!dateIso) return null;
+  const ms = new Date(dateIso).getTime() - Date.now();
+  return Math.ceil(ms / (1000 * 60 * 60 * 24));
+}
+
+// How long a deployed asset can go without a scan before the dashboard flags
+// it as "stale" - worth checking on. Configurable via env at build time isn't
+// wired up (this is a client constant), so it's just a sensible default.
+export const STALE_SCAN_DAYS = 14;

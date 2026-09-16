@@ -17,6 +17,10 @@ export async function POST(req: NextRequest) {
     name,
     assetType: typeof body?.assetType === "string" ? body.assetType : "",
     notes: typeof body?.notes === "string" ? body.notes : "",
+    customerName: typeof body?.customerName === "string" ? body.customerName : "",
+    siteReference: typeof body?.siteReference === "string" ? body.siteReference : "",
+    status: typeof body?.status === "string" ? body.status : undefined,
+    nextInspectionDate: typeof body?.nextInspectionDate === "string" ? body.nextInspectionDate : null,
   });
 
   return NextResponse.json({ asset }, { status: 201 });

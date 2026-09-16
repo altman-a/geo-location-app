@@ -4,12 +4,17 @@ import { COOKIE_NAME, checkSessionCookie } from "@/lib/auth";
 // Public: anyone with a physical QR sticker can open the scan-landing page and
 // submit a location. Everything else (the dashboard, asset admin) requires the
 // shared passphrase set via ADMIN_PASSPHRASE.
-const PUBLIC_PREFIXES = ["/a/", "/login", "/_next", "/favicon.ico"];
+const PUBLIC_PREFIXES = ["/a/", "/login", "/_next", "/favicon.ico", "/api/uploads/"];
 const PUBLIC_EXACT = new Set(["/api/login"]);
 
 function isPublicScanApi(pathname: string): boolean {
   // /api/assets/<id>/scan
   return /^\/api\/assets\/[^/]+\/scan\/?$/.test(pathname);
+}
+
+function isPublicScanPhotoApi(pathname: string): boolean {
+  // /api/scans/<id>/photo
+  return /^\/api\/scans\/[^/]+\/photo\/?$/.test(pathname);
 }
 
 export async function proxy(req: NextRequest) {
@@ -18,7 +23,8 @@ export async function proxy(req: NextRequest) {
   if (
     PUBLIC_EXACT.has(pathname) ||
     PUBLIC_PREFIXES.some((p) => pathname.startsWith(p)) ||
-    isPublicScanApi(pathname)
+    isPublicScanApi(pathname) ||
+    isPublicScanPhotoApi(pathname)
   ) {
     return NextResponse.next();
   }

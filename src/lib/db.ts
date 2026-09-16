@@ -20,7 +20,11 @@ function init(): Database.Database {
       name TEXT NOT NULL,
       asset_type TEXT NOT NULL DEFAULT '',
       notes TEXT NOT NULL DEFAULT '',
-      status TEXT NOT NULL DEFAULT 'active',
+      status TEXT NOT NULL DEFAULT 'available',
+      customer_name TEXT NOT NULL DEFAULT '',
+      site_reference TEXT NOT NULL DEFAULT '',
+      deployed_at TEXT,
+      next_inspection_date TEXT,
       created_at TEXT NOT NULL
     );
 
@@ -31,6 +35,7 @@ function init(): Database.Database {
       longitude REAL,
       accuracy REAL,
       location_note TEXT NOT NULL DEFAULT '',
+      photo_path TEXT,
       scanned_by TEXT NOT NULL DEFAULT '',
       scanned_at TEXT NOT NULL
     );
@@ -38,16 +43,28 @@ function init(): Database.Database {
     CREATE INDEX IF NOT EXISTS idx_scans_asset_scanned_at ON scans(asset_id, scanned_at);
   `);
 
-  migrateScansTableIfNeeded(db);
+  migrateScansLocationColumns(db);
+  addColumnIfMissing(db, "assets", "customer_name", "TEXT NOT NULL DEFAULT ''");
+  addColumnIfMissing(db, "assets", "site_reference", "TEXT NOT NULL DEFAULT ''");
+  addColumnIfMissing(db, "assets", "deployed_at", "TEXT");
+  addColumnIfMissing(db, "assets", "next_inspection_date", "TEXT");
+  addColumnIfMissing(db, "scans", "photo_path", "TEXT");
+  db.exec(`UPDATE assets SET status = 'available' WHERE status = 'active'`);
 
   return db;
+}
+
+function addColumnIfMissing(db: Database.Database, table: string, column: string, ddl: string): void {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (columns.some((c) => c.name === column)) return;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
 }
 
 // Earlier versions required GPS coordinates on every scan. Devices that deny
 // or never get a location fix need a manual-description fallback instead, so
 // latitude/longitude became optional and a location_note column was added.
 // SQLite can't drop a NOT NULL constraint in place, so rebuild the table.
-function migrateScansTableIfNeeded(db: Database.Database): void {
+function migrateScansLocationColumns(db: Database.Database): void {
   const columns = db.prepare("PRAGMA table_info(scans)").all() as Array<{
     name: string;
     notnull: number;

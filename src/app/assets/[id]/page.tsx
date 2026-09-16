@@ -39,7 +39,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
         </div>
 
         <div className="print:hidden">
-          <AssetDetailClient assetId={asset.id} assetName={asset.name} scans={scans} />
+          <AssetDetailClient asset={asset} scans={scans} />
         </div>
       </main>
     </div>

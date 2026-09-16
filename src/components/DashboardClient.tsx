@@ -4,6 +4,15 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import MapLoader from "./MapLoader";
 import type { AssetWithLocation } from "@/lib/assets";
+import {
+  ASSET_STATUSES,
+  STATUS_BADGE_CLASSES,
+  STATUS_LABELS,
+  STALE_SCAN_DAYS,
+  daysSince,
+  daysUntil,
+  type AssetStatus,
+} from "@/lib/assetStatus";
 
 function toCsvValue(v: string | number | null | undefined): string {
   const s = v == null ? "" : String(v);
@@ -16,6 +25,10 @@ function downloadCsv(assets: AssetWithLocation[]) {
     "Name",
     "Type",
     "Status",
+    "Customer",
+    "Job/Site",
+    "Days Deployed",
+    "Next Inspection",
     "Latitude",
     "Longitude",
     "Location Note",
@@ -29,6 +42,10 @@ function downloadCsv(assets: AssetWithLocation[]) {
     a.name,
     a.asset_type,
     a.status,
+    a.customer_name,
+    a.site_reference,
+    daysSince(a.deployed_at) ?? "",
+    a.next_inspection_date ?? "",
     a.latitude ?? "",
     a.longitude ?? "",
     a.location_note ?? "",
@@ -47,19 +64,32 @@ function downloadCsv(assets: AssetWithLocation[]) {
   URL.revokeObjectURL(url);
 }
 
+function needsAttention(a: AssetWithLocation): boolean {
+  const stale = a.status === "deployed" && (daysSince(a.scanned_at) === null || (daysSince(a.scanned_at) as number) >= STALE_SCAN_DAYS);
+  const overdue = (daysUntil(a.next_inspection_date) ?? 1) < 0;
+  return stale || overdue;
+}
+
 export default function DashboardClient({ assets }: { assets: AssetWithLocation[] }) {
   const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<AssetStatus | "all">("all");
+  const [attentionOnly, setAttentionOnly] = useState(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return assets;
-    return assets.filter(
-      (a) =>
+    return assets.filter((a) => {
+      if (statusFilter !== "all" && a.status !== statusFilter) return false;
+      if (attentionOnly && !needsAttention(a)) return false;
+      if (!q) return true;
+      return (
         a.name.toLowerCase().includes(q) ||
         a.id.toLowerCase().includes(q) ||
-        a.asset_type.toLowerCase().includes(q)
-    );
-  }, [assets, query]);
+        a.asset_type.toLowerCase().includes(q) ||
+        a.customer_name.toLowerCase().includes(q) ||
+        a.site_reference.toLowerCase().includes(q)
+      );
+    });
+  }, [assets, query, statusFilter, attentionOnly]);
 
   const points = filtered
     .filter((a) => a.latitude != null && a.longitude != null)
@@ -71,8 +101,37 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
       label: a.scanned_at ? `Last seen ${new Date(a.scanned_at).toLocaleString()}` : undefined,
     }));
 
+  const attentionCount = assets.filter(needsAttention).length;
+
   return (
     <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap gap-3">
+        {ASSET_STATUSES.map((s) => {
+          const count = assets.filter((a) => a.status === s).length;
+          return (
+            <button
+              key={s}
+              onClick={() => setStatusFilter(statusFilter === s ? "all" : s)}
+              className={`rounded-lg border px-4 py-2.5 text-left shadow-sm transition-colors ${
+                statusFilter === s ? "border-brand-500 bg-brand-50" : "border-neutral-200 bg-white hover:bg-neutral-50"
+              }`}
+            >
+              <div className="text-2xl font-extrabold text-neutral-900">{count}</div>
+              <div className="text-xs font-bold uppercase tracking-wide text-neutral-500">{STATUS_LABELS[s]}</div>
+            </button>
+          );
+        })}
+        <button
+          onClick={() => setAttentionOnly((v) => !v)}
+          className={`rounded-lg border px-4 py-2.5 text-left shadow-sm transition-colors ${
+            attentionOnly ? "border-amber-500 bg-amber-50" : "border-neutral-200 bg-white hover:bg-neutral-50"
+          }`}
+        >
+          <div className="text-2xl font-extrabold text-amber-700">{attentionCount}</div>
+          <div className="text-xs font-bold uppercase tracking-wide text-amber-700">Needs Attention</div>
+        </button>
+      </div>
+
       <MapLoader points={points} height={340} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -91,13 +150,26 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by name, ID, or type..."
+            placeholder="Search by name, ID, type, or customer..."
             className="w-full rounded-lg border border-neutral-300 py-2 pl-8 pr-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
           />
         </div>
-        <button onClick={() => downloadCsv(filtered)} className="btn-secondary">
-          Export CSV (Excel)
-        </button>
+        <div className="flex items-center gap-2">
+          {(statusFilter !== "all" || attentionOnly) && (
+            <button
+              onClick={() => {
+                setStatusFilter("all");
+                setAttentionOnly(false);
+              }}
+              className="text-sm text-neutral-500 hover:text-neutral-700"
+            >
+              Clear filters
+            </button>
+          )}
+          <button onClick={() => downloadCsv(filtered)} className="btn-secondary">
+            Export CSV (Excel)
+          </button>
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
@@ -106,8 +178,9 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
             <thead className="bg-neutral-50 text-xs font-semibold uppercase tracking-wide text-neutral-500">
               <tr>
                 <th className="px-4 py-3">Name</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Customer / Site</th>
                 <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">ID</th>
                 <th className="px-4 py-3">Current Location</th>
                 <th className="px-4 py-3">Coordinates</th>
                 <th className="px-4 py-3">Last Scanned</th>
@@ -115,49 +188,80 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
-              {filtered.map((a) => (
-                <tr key={a.id} className="hover:bg-brand-50/40">
-                  <td className="px-4 py-3">
-                    <Link href={`/assets/${a.id}`} className="font-medium text-brand-700 hover:underline">
-                      {a.name}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3 text-neutral-600">{a.asset_type || "—"}</td>
-                  <td className="px-4 py-3 font-mono text-xs text-neutral-500">{a.id}</td>
-                  <td className="px-4 py-3 text-neutral-600">
-                    {a.location_note ? (
-                      a.latitude != null && a.longitude != null ? (
-                        <a
-                          className="text-brand-600 hover:underline"
-                          target="_blank"
-                          rel="noreferrer"
-                          href={`https://www.openstreetmap.org/?mlat=${a.latitude}&mlon=${a.longitude}#map=17/${a.latitude}/${a.longitude}`}
+              {filtered.map((a) => {
+                const status = a.status as AssetStatus;
+                const attention = needsAttention(a);
+                return (
+                  <tr key={a.id} className="hover:bg-brand-50/40">
+                    <td className="px-4 py-3">
+                      <Link href={`/assets/${a.id}`} className="font-medium text-brand-700 hover:underline">
+                        {a.name}
+                      </Link>
+                      <div className="font-mono text-xs text-neutral-400">{a.id}</div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-col items-start gap-1">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-bold uppercase ${STATUS_BADGE_CLASSES[status] ?? "bg-neutral-100 text-neutral-700"}`}
                         >
-                          {a.location_note}
-                        </a>
+                          {STATUS_LABELS[status] ?? a.status}
+                        </span>
+                        {attention && (
+                          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold uppercase text-amber-800">
+                            Needs attention
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-neutral-600">
+                      {a.customer_name || a.site_reference ? (
+                        <>
+                          <div className="font-medium text-neutral-800">{a.customer_name || "—"}</div>
+                          {a.site_reference && <div className="text-xs text-neutral-500">{a.site_reference}</div>}
+                          {a.status === "deployed" && (
+                            <div className="text-xs text-neutral-400">{daysSince(a.deployed_at) ?? 0} days on site</div>
+                          )}
+                        </>
                       ) : (
-                        a.location_note
-                      )
-                    ) : a.latitude != null ? (
-                      "Address unavailable"
-                    ) : (
-                      <span className="text-neutral-400">Not scanned yet</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs text-neutral-500">
-                    {a.latitude != null && a.longitude != null
-                      ? `${a.latitude.toFixed(5)}, ${a.longitude.toFixed(5)}`
-                      : "—"}
-                  </td>
-                  <td className="px-4 py-3 text-neutral-600">
-                    {a.scanned_at ? new Date(a.scanned_at).toLocaleString() : "—"}
-                  </td>
-                  <td className="px-4 py-3 text-neutral-600">{a.scanned_by || "—"}</td>
-                </tr>
-              ))}
+                        "—"
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-neutral-600">{a.asset_type || "—"}</td>
+                    <td className="px-4 py-3 text-neutral-600">
+                      {a.location_note ? (
+                        a.latitude != null && a.longitude != null ? (
+                          <a
+                            className="text-brand-600 hover:underline"
+                            target="_blank"
+                            rel="noreferrer"
+                            href={`https://www.openstreetmap.org/?mlat=${a.latitude}&mlon=${a.longitude}#map=17/${a.latitude}/${a.longitude}`}
+                          >
+                            {a.location_note}
+                          </a>
+                        ) : (
+                          a.location_note
+                        )
+                      ) : a.latitude != null ? (
+                        "Address unavailable"
+                      ) : (
+                        <span className="text-neutral-400">Not scanned yet</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-neutral-500">
+                      {a.latitude != null && a.longitude != null
+                        ? `${a.latitude.toFixed(5)}, ${a.longitude.toFixed(5)}`
+                        : "—"}
+                    </td>
+                    <td className="px-4 py-3 text-neutral-600">
+                      {a.scanned_at ? new Date(a.scanned_at).toLocaleString() : "—"}
+                    </td>
+                    <td className="px-4 py-3 text-neutral-600">{a.scanned_by || "—"}</td>
+                  </tr>
+                );
+              })}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center text-neutral-400">
+                  <td colSpan={8} className="px-4 py-10 text-center text-neutral-400">
                     No assets match your search.
                   </td>
                 </tr>

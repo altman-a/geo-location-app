@@ -16,6 +16,12 @@ updates live — no separate app to install.
 4. **The dashboard** shows every asset's current location on a map and in a
    table, with full scan history per asset and a "Export CSV" button that
    opens cleanly in Excel.
+5. **Assign it to a customer/job** from the asset's detail page (Edit
+   Details) and set its status — Available, Deployed, Maintenance, or
+   Retired. While an asset is Deployed the dashboard tracks how many days
+   it's been on site, and flags it "Needs attention" if it hasn't been
+   scanned in a while (14 days by default) or if its inspection date has
+   passed.
 
 The dashboard itself (viewing/adding/deleting assets) is protected by a
 single shared passphrase — see `ADMIN_PASSPHRASE` below. There's no
@@ -52,6 +58,7 @@ phone hitting your dev machine by IP will need a tunnel or a real deploy.
 | `SESSION_SECRET` | recommended | Signs the login cookie; any long random string |
 | `DB_PATH` | no | Where the SQLite file lives (default `./data/assets.db`) |
 | `NEXT_PUBLIC_BASE_URL` | no | Force the host baked into printed QR codes; otherwise inferred from the request |
+| `UPLOADS_DIR` | no | Where scan photos are stored (default `./data/uploads`) |
 
 ## Self-hosting
 
@@ -98,3 +105,17 @@ a proper `.backup` is cleaner).
   Nominatim down) the address text is still recorded against the asset, just
   without a pin. This needs outbound internet access from wherever you host
   the app — it's not reachable from network-isolated/sandboxed setups.
+- **Offline scanning**: if a scan can't reach the server at all (dead zone,
+  airplane mode), it's saved on the device and submitted automatically the
+  next time the browser comes back online or any scan page reloads. This is
+  a plain `localStorage` queue, not a full offline-first app — it survives
+  closing the tab, but clearing browser data on that phone loses anything
+  still queued.
+- **Photos**: after a scan succeeds, the field worker can optionally attach
+  a photo (condition at drop-off/pickup, damage, etc.), downscaled
+  client-side before upload. Stored as plain files under `UPLOADS_DIR`, not
+  in the database.
+- No per-user accountability beyond the free-text "scanned by" name on each
+  scan and whoever knows the shared admin passphrase — asset edits/deletes
+  aren't attributed to a specific person. Real user accounts and an audit
+  trail would be the next step up if that starts to matter.

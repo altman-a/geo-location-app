@@ -1,19 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import MapLoader from "./MapLoader";
 import Logo from "./Logo";
+import { downscaleImageFile } from "@/lib/imageCapture";
+import { enqueueScan, flushQueuedScans } from "@/lib/offlineQueue";
 
 const NAME_KEY = "arrco_scanner_name";
 
-type Status = "locating" | "submitting" | "error" | "success";
+type Status = "locating" | "submitting" | "error" | "queued" | "success";
 
 type ScanResult = {
+  scanId: string | null;
   latitude: number | null;
   longitude: number | null;
   accuracy: number | null;
   locationNote: string;
   scannedAt: string;
+  photoUrl: string | null;
 };
 
 export default function ScanClient({ assetId, assetName }: { assetId: string; assetName: string }) {
@@ -24,6 +28,8 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
   const [scannedBy, setScannedBy] = useState("");
   const [manualAddress, setManualAddress] = useState("");
   const [manualDetails, setManualDetails] = useState("");
+  const [attachingPhoto, setAttachingPhoto] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     try {
@@ -33,7 +39,10 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
     } catch {
       // localStorage unavailable (private browsing) - fine, just skip the default.
     }
+    flushQueuedScans();
+    window.addEventListener("online", flushQueuedScans);
     run();
+    return () => window.removeEventListener("online", flushQueuedScans);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -80,11 +89,19 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
   async function post(
     location: { latitude: number; longitude: number; accuracy: number } | { address: string; details: string }
   ) {
+    const payload = { ...location, scannedBy };
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      enqueueScan(assetId, payload);
+      setStatus("queued");
+      return;
+    }
+
     try {
       const res = await fetch(`/api/assets/${assetId}/scan`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...location, scannedBy }),
+        body: JSON.stringify(payload),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -92,11 +109,13 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
       }
       const data = await res.json();
       setResult({
+        scanId: data.scanId ?? null,
         latitude: data.asset?.latitude ?? null,
         longitude: data.asset?.longitude ?? null,
         accuracy: "accuracy" in location ? location.accuracy : null,
         locationNote: data.asset?.location_note ?? "",
         scannedAt: data.asset?.scanned_at ?? new Date().toISOString(),
+        photoUrl: null,
       });
       setStatus("success");
       try {
@@ -105,8 +124,40 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
         // ignore
       }
     } catch (e) {
+      // A thrown error here (as opposed to a non-ok response) means the
+      // request never reached the server - treat it as offline rather than
+      // as a hard failure so the scan isn't lost.
+      if (e instanceof TypeError) {
+        enqueueScan(assetId, payload);
+        setStatus("queued");
+        return;
+      }
       setStatus("error");
       setError(e instanceof Error ? e.message : "Something went wrong");
+    }
+  }
+
+  async function onPhotoSelected(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !result?.scanId) return;
+
+    setAttachingPhoto(true);
+    try {
+      const dataUrl = await downscaleImageFile(file);
+      const res = await fetch(`/api/scans/${result.scanId}/photo`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ photoDataUrl: dataUrl }),
+      });
+      if (!res.ok) throw new Error("Failed to attach photo");
+      const data = await res.json();
+      setResult((r) => (r ? { ...r, photoUrl: `/api/uploads/${data.scan.photo_path}` } : r));
+    } catch {
+      // Best-effort: the scan itself already succeeded, so a failed photo
+      // attach isn't worth blocking the flow over. They can try again.
+    } finally {
+      setAttachingPhoto(false);
     }
   }
 
@@ -129,6 +180,16 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
           <div className="flex items-center gap-3 rounded-xl border border-neutral-200 bg-white p-4 text-sm text-neutral-600 shadow-sm">
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-200 border-t-brand-600" />
             {status === "locating" ? "Getting your location..." : "Saving..."}
+          </div>
+        )}
+
+        {status === "queued" && (
+          <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 shadow-sm">
+            <p className="font-semibold">Saved on this device</p>
+            <p>No signal right now — this scan will submit automatically once you&apos;re back online.</p>
+            <button onClick={run} className="btn-secondary self-start">
+              Try again now
+            </button>
           </div>
         )}
 
@@ -160,6 +221,35 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
                 height={240}
               />
             )}
+
+            {result.scanId && (
+              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+                {result.photoUrl ? (
+                  <div className="flex items-center gap-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={result.photoUrl} alt="Attached scan photo" className="h-16 w-16 rounded-lg object-cover" />
+                    <p className="text-sm font-medium text-neutral-700">Photo attached</p>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => photoInputRef.current?.click()}
+                    disabled={attachingPhoto}
+                    className="btn-secondary"
+                  >
+                    {attachingPhoto ? "Uploading..." : "Add Photo (optional)"}
+                  </button>
+                )}
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={onPhotoSelected}
+                  className="hidden"
+                />
+              </div>
+            )}
+
             <button onClick={run} className="btn-secondary self-start">
               Update location again
             </button>
