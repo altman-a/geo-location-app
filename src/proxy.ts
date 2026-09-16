@@ -4,7 +4,7 @@ import { COOKIE_NAME, checkSessionCookie } from "@/lib/auth";
 // Public: anyone with a physical QR sticker can open the scan-landing page and
 // submit a location. Everything else (the dashboard, asset admin) requires the
 // shared passphrase set via ADMIN_PASSPHRASE.
-const PUBLIC_PREFIXES = ["/a/", "/login", "/_next", "/favicon.ico", "/api/uploads/"];
+const PUBLIC_PREFIXES = ["/a/", "/login", "/_next", "/favicon.ico", "/icon", "/apple-icon", "/api/uploads/"];
 const PUBLIC_EXACT = new Set(["/api/login"]);
 
 function isPublicScanApi(pathname: string): boolean {
