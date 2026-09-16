@@ -12,11 +12,14 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/*
+ * This app only has a light theme right now, but browsers with dark mode
+ * enabled still swap form-control colors (inputs, buttons) to their dark
+ * palette by default, which reads badly against our light backgrounds.
+ * Force light everywhere until a real dark theme is built.
+ */
+html {
+  color-scheme: light;
 }
 
 body {
