@@ -164,7 +164,7 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
   const showManualFallback = status === "error";
 
   return (
-    <div className="min-h-screen bg-neutral-50">
+    <div className="min-h-screen bg-neutral-100">
       <div className="border-b border-neutral-200 bg-white px-4 py-3 shadow-sm">
         <Logo size="sm" />
       </div>

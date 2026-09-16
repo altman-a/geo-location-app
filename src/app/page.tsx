@@ -8,7 +8,7 @@ export default async function DashboardPage() {
   const assets = listAssets();
 
   return (
-    <div className="min-h-screen bg-neutral-50">
+    <div className="min-h-screen bg-neutral-100">
       <Nav />
       <main className="mx-auto max-w-6xl px-4 py-8">
         <p className="eyebrow">Dashboard</p>
