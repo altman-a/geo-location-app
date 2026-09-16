@@ -23,7 +23,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
         <Nav />
       </div>
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-6 print:block">
+        <div className="mb-6 flex flex-col gap-4">
           <div className="print:hidden">
             <p className="eyebrow">{asset.asset_type || "Asset"}</p>
             <h1 className="text-3xl font-extrabold text-neutral-900">{asset.name}</h1>
