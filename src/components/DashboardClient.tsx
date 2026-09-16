@@ -72,87 +72,102 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
     }));
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <MapLoader points={points} height={340} />
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by name, ID, or type..."
-          className="w-full max-w-xs rounded border border-gray-300 px-3 py-2 text-sm"
-        />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative w-full max-w-xs">
+          <svg
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+          >
+            <path
+              fillRule="evenodd"
+              d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.45 4.39l3.58 3.58a.75.75 0 1 1-1.06 1.06l-3.58-3.58A7 7 0 0 1 2 9Z"
+              clipRule="evenodd"
+            />
+          </svg>
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by name, ID, or type..."
+            className="w-full rounded-lg border border-slate-300 py-2 pl-8 pr-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+          />
+        </div>
         <button
           onClick={() => downloadCsv(filtered)}
-          className="rounded border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50"
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
         >
           Export CSV (Excel)
         </button>
       </div>
 
-      <div className="overflow-x-auto rounded border border-gray-200">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-gray-50 text-xs uppercase text-gray-500">
-            <tr>
-              <th className="px-3 py-2">Name</th>
-              <th className="px-3 py-2">Type</th>
-              <th className="px-3 py-2">ID</th>
-              <th className="px-3 py-2">Current Location</th>
-              <th className="px-3 py-2">Coordinates</th>
-              <th className="px-3 py-2">Last Scanned</th>
-              <th className="px-3 py-2">By</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((a) => (
-              <tr key={a.id} className="border-t border-gray-100 hover:bg-gray-50">
-                <td className="px-3 py-2">
-                  <Link href={`/assets/${a.id}`} className="font-medium text-gray-900 hover:underline">
-                    {a.name}
-                  </Link>
-                </td>
-                <td className="px-3 py-2 text-gray-600">{a.asset_type || "—"}</td>
-                <td className="px-3 py-2 font-mono text-xs text-gray-500">{a.id}</td>
-                <td className="px-3 py-2 text-gray-600">
-                  {a.location_note ? (
-                    a.latitude != null && a.longitude != null ? (
-                      <a
-                        className="text-blue-600 hover:underline"
-                        target="_blank"
-                        rel="noreferrer"
-                        href={`https://www.openstreetmap.org/?mlat=${a.latitude}&mlon=${a.longitude}#map=17/${a.latitude}/${a.longitude}`}
-                      >
-                        {a.location_note}
-                      </a>
-                    ) : (
-                      a.location_note
-                    )
-                  ) : a.latitude != null ? (
-                    "Address unavailable"
-                  ) : (
-                    "Not scanned yet"
-                  )}
-                </td>
-                <td className="px-3 py-2 font-mono text-xs text-gray-500">
-                  {a.latitude != null && a.longitude != null
-                    ? `${a.latitude.toFixed(5)}, ${a.longitude.toFixed(5)}`
-                    : "—"}
-                </td>
-                <td className="px-3 py-2 text-gray-600">
-                  {a.scanned_at ? new Date(a.scanned_at).toLocaleString() : "—"}
-                </td>
-                <td className="px-3 py-2 text-gray-600">{a.scanned_by || "—"}</td>
-              </tr>
-            ))}
-            {filtered.length === 0 && (
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
-                <td colSpan={7} className="px-3 py-8 text-center text-gray-400">
-                  No assets match your search.
-                </td>
+                <th className="px-4 py-3">Name</th>
+                <th className="px-4 py-3">Type</th>
+                <th className="px-4 py-3">ID</th>
+                <th className="px-4 py-3">Current Location</th>
+                <th className="px-4 py-3">Coordinates</th>
+                <th className="px-4 py-3">Last Scanned</th>
+                <th className="px-4 py-3">By</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filtered.map((a) => (
+                <tr key={a.id} className="hover:bg-brand-50/40">
+                  <td className="px-4 py-3">
+                    <Link href={`/assets/${a.id}`} className="font-medium text-brand-700 hover:underline">
+                      {a.name}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-3 text-slate-600">{a.asset_type || "—"}</td>
+                  <td className="px-4 py-3 font-mono text-xs text-slate-500">{a.id}</td>
+                  <td className="px-4 py-3 text-slate-600">
+                    {a.location_note ? (
+                      a.latitude != null && a.longitude != null ? (
+                        <a
+                          className="text-brand-600 hover:underline"
+                          target="_blank"
+                          rel="noreferrer"
+                          href={`https://www.openstreetmap.org/?mlat=${a.latitude}&mlon=${a.longitude}#map=17/${a.latitude}/${a.longitude}`}
+                        >
+                          {a.location_note}
+                        </a>
+                      ) : (
+                        a.location_note
+                      )
+                    ) : a.latitude != null ? (
+                      "Address unavailable"
+                    ) : (
+                      <span className="text-slate-400">Not scanned yet</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 font-mono text-xs text-slate-500">
+                    {a.latitude != null && a.longitude != null
+                      ? `${a.latitude.toFixed(5)}, ${a.longitude.toFixed(5)}`
+                      : "—"}
+                  </td>
+                  <td className="px-4 py-3 text-slate-600">
+                    {a.scanned_at ? new Date(a.scanned_at).toLocaleString() : "—"}
+                  </td>
+                  <td className="px-4 py-3 text-slate-600">{a.scanned_by || "—"}</td>
+                </tr>
+              ))}
+              {filtered.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-slate-400">
+                    No assets match your search.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

@@ -112,101 +112,117 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
   const showManualFallback = status === "error";
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col gap-4 px-4 py-8">
-      <div>
-        <p className="text-sm text-gray-500">Asset</p>
-        <h1 className="text-2xl font-semibold text-gray-900">{assetName}</h1>
-        <p className="font-mono text-xs text-gray-400">{assetId}</p>
+    <div className="min-h-screen bg-slate-50">
+      <div className="flex items-center gap-2 bg-brand-700 px-4 py-3 text-white shadow-sm">
+        <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
+          <path d="M12 2C7.58 2 4 5.58 4 10c0 5.25 7.05 11.32 7.35 11.58a1 1 0 0 0 1.3 0C13 21.32 20 15.25 20 10c0-4.42-3.58-8-8-8Zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z" />
+        </svg>
+        <span className="font-semibold">Asset Tracker</span>
       </div>
 
-      {(status === "locating" || status === "submitting") && (
-        <div className="rounded border border-gray-200 bg-gray-50 p-4 text-sm text-gray-600">
-          {status === "locating" ? "Getting your location..." : "Saving..."}
+      <div className="mx-auto flex max-w-md flex-col gap-4 px-4 py-6">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-sm font-medium uppercase tracking-wide text-brand-600">Asset</p>
+          <h1 className="text-2xl font-bold text-slate-900">{assetName}</h1>
+          <p className="font-mono text-xs text-slate-400">{assetId}</p>
         </div>
-      )}
 
-      {status === "error" && (
-        <div className="flex flex-col gap-3 rounded border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          <p>{error}</p>
-          {!permissionDenied && (
-            <button onClick={run} className="self-start rounded bg-red-600 px-3 py-1.5 text-white">
-              Try again
+        {(status === "locating" || status === "submitting") && (
+          <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600 shadow-sm">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-200 border-t-brand-600" />
+            {status === "locating" ? "Getting your location..." : "Saving..."}
+          </div>
+        )}
+
+        {status === "error" && (
+          <div className="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 shadow-sm">
+            <p>{error}</p>
+            {!permissionDenied && (
+              <button
+                onClick={run}
+                className="self-start rounded-lg bg-red-600 px-3 py-1.5 font-medium text-white shadow-sm hover:bg-red-700"
+              >
+                Try again
+              </button>
+            )}
+          </div>
+        )}
+
+        {status === "success" && result && (
+          <div className="flex flex-col gap-4">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 shadow-sm">
+              <p className="font-semibold">Location updated</p>
+              <p>{new Date(result.scannedAt).toLocaleString()}</p>
+              {result.accuracy ? <p>Accuracy: ±{Math.round(result.accuracy)} m</p> : null}
+              {result.locationNote ? <p>Location: {result.locationNote}</p> : null}
+            </div>
+            {result.latitude != null && result.longitude != null && (
+              <MapLoader
+                points={[{ id: assetId, name: assetName, latitude: result.latitude, longitude: result.longitude }]}
+                height={240}
+              />
+            )}
+            <button
+              onClick={run}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+            >
+              Update location again
             </button>
-          )}
-        </div>
-      )}
-
-      {status === "success" && result && (
-        <div className="flex flex-col gap-4">
-          <div className="rounded border border-green-200 bg-green-50 p-4 text-sm text-green-800">
-            <p className="font-medium">Location updated</p>
-            <p>{new Date(result.scannedAt).toLocaleString()}</p>
-            {result.accuracy ? <p>Accuracy: ±{Math.round(result.accuracy)} m</p> : null}
-            {result.locationNote ? <p>Location: {result.locationNote}</p> : null}
           </div>
-          {result.latitude != null && result.longitude != null && (
-            <MapLoader
-              points={[{ id: assetId, name: assetName, latitude: result.latitude, longitude: result.longitude }]}
-              height={240}
-            />
-          )}
-          <button onClick={run} className="rounded border border-gray-300 px-3 py-2 text-sm text-gray-700">
-            Update location again
-          </button>
-        </div>
-      )}
+        )}
 
-      {showManualFallback && (
-        <div className="flex flex-col gap-3 rounded border border-gray-200 p-4">
-          <p className="text-sm font-medium text-gray-700">No GPS? Enter the location instead</p>
+        {showManualFallback && (
+          <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p className="text-sm font-medium text-slate-700">No GPS? Enter the location instead</p>
 
-          <div className="flex flex-col gap-1">
-            <label className="text-sm text-gray-600" htmlFor="manualAddress">
-              Street address
-            </label>
-            <input
-              id="manualAddress"
-              value={manualAddress}
-              onChange={(e) => setManualAddress(e.target.value)}
-              placeholder="123 Main St, City, State ZIP"
-              className="rounded border border-gray-300 px-3 py-2 text-base text-gray-900"
-            />
+            <div className="flex flex-col gap-1">
+              <label className="text-sm text-slate-600" htmlFor="manualAddress">
+                Street address
+              </label>
+              <input
+                id="manualAddress"
+                value={manualAddress}
+                onChange={(e) => setManualAddress(e.target.value)}
+                placeholder="123 Main St, City, State ZIP"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-base text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label className="text-sm text-slate-600" htmlFor="manualDetails">
+                More specific? (optional)
+              </label>
+              <input
+                id="manualDetails"
+                value={manualDetails}
+                onChange={(e) => setManualDetails(e.target.value)}
+                placeholder="e.g. Behind Building B, north lot"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-base text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+              />
+            </div>
+
+            <button
+              onClick={submitManual}
+              disabled={!manualAddress.trim()}
+              className="self-start rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-brand-700 disabled:opacity-50"
+            >
+              Save location
+            </button>
           </div>
+        )}
 
-          <div className="flex flex-col gap-1">
-            <label className="text-sm text-gray-600" htmlFor="manualDetails">
-              More specific? (optional)
-            </label>
-            <input
-              id="manualDetails"
-              value={manualDetails}
-              onChange={(e) => setManualDetails(e.target.value)}
-              placeholder="e.g. Behind Building B, north lot"
-              className="rounded border border-gray-300 px-3 py-2 text-base text-gray-900"
-            />
-          </div>
-
-          <button
-            onClick={submitManual}
-            disabled={!manualAddress.trim()}
-            className="self-start rounded bg-gray-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
-          >
-            Save location
-          </button>
+        <div className="flex flex-col gap-1 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <label className="text-sm font-medium text-slate-700" htmlFor="scannedBy">
+            Your name / initials (optional)
+          </label>
+          <input
+            id="scannedBy"
+            value={scannedBy}
+            onChange={(e) => setScannedBy(e.target.value)}
+            placeholder="e.g. AJ"
+            className="rounded-lg border border-slate-300 px-3 py-2 text-base text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+          />
         </div>
-      )}
-
-      <div className="mt-2 flex flex-col gap-1">
-        <label className="text-sm text-gray-600" htmlFor="scannedBy">
-          Your name / initials (optional)
-        </label>
-        <input
-          id="scannedBy"
-          value={scannedBy}
-          onChange={(e) => setScannedBy(e.target.value)}
-          placeholder="e.g. AJ"
-          className="rounded border border-gray-300 px-3 py-2 text-base text-gray-900"
-        />
       </div>
     </div>
   );

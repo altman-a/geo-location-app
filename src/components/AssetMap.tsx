@@ -34,7 +34,7 @@ export default function AssetMap({
   if (points.length === 0) {
     return (
       <div
-        className="flex items-center justify-center rounded border border-dashed border-gray-300 text-sm text-gray-500"
+        className="flex items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white text-sm text-slate-400 shadow-sm"
         style={{ height }}
       >
         No location data yet
@@ -51,7 +51,7 @@ export default function AssetMap({
         ];
 
   return (
-    <div style={{ height }} className="overflow-hidden rounded border border-gray-200">
+    <div style={{ height }} className="overflow-hidden rounded-xl border border-slate-200 shadow-sm">
       <MapContainer center={center} zoom={points.length === 1 ? 15 : 11} style={{ height: "100%", width: "100%" }}>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
