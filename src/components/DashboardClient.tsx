@@ -98,6 +98,7 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
               <th className="px-3 py-2">Type</th>
               <th className="px-3 py-2">ID</th>
               <th className="px-3 py-2">Current Location</th>
+              <th className="px-3 py-2">Coordinates</th>
               <th className="px-3 py-2">Last Scanned</th>
               <th className="px-3 py-2">By</th>
             </tr>
@@ -113,20 +114,29 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
                 <td className="px-3 py-2 text-gray-600">{a.asset_type || "—"}</td>
                 <td className="px-3 py-2 font-mono text-xs text-gray-500">{a.id}</td>
                 <td className="px-3 py-2 text-gray-600">
-                  {a.latitude != null && a.longitude != null ? (
-                    <a
-                      className="text-blue-600 hover:underline"
-                      target="_blank"
-                      rel="noreferrer"
-                      href={`https://www.openstreetmap.org/?mlat=${a.latitude}&mlon=${a.longitude}#map=17/${a.latitude}/${a.longitude}`}
-                    >
-                      {a.latitude.toFixed(5)}, {a.longitude.toFixed(5)}
-                    </a>
-                  ) : a.location_note ? (
-                    a.location_note
+                  {a.location_note ? (
+                    a.latitude != null && a.longitude != null ? (
+                      <a
+                        className="text-blue-600 hover:underline"
+                        target="_blank"
+                        rel="noreferrer"
+                        href={`https://www.openstreetmap.org/?mlat=${a.latitude}&mlon=${a.longitude}#map=17/${a.latitude}/${a.longitude}`}
+                      >
+                        {a.location_note}
+                      </a>
+                    ) : (
+                      a.location_note
+                    )
+                  ) : a.latitude != null ? (
+                    "Address unavailable"
                   ) : (
                     "Not scanned yet"
                   )}
+                </td>
+                <td className="px-3 py-2 font-mono text-xs text-gray-500">
+                  {a.latitude != null && a.longitude != null
+                    ? `${a.latitude.toFixed(5)}, ${a.longitude.toFixed(5)}`
+                    : "—"}
                 </td>
                 <td className="px-3 py-2 text-gray-600">
                   {a.scanned_at ? new Date(a.scanned_at).toLocaleString() : "—"}
@@ -136,7 +146,7 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-gray-400">
+                <td colSpan={7} className="px-3 py-8 text-center text-gray-400">
                   No assets match your search.
                 </td>
               </tr>

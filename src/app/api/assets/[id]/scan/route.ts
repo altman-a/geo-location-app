@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assetExists, getAssetWithLocation, recordScan } from "@/lib/assets";
-import { geocodeAddress } from "@/lib/geocode";
+import { geocodeAddress, reverseGeocode } from "@/lib/geocode";
 
 // Public endpoint: reached by anyone scanning the physical QR sticker on an
 // asset, so it deliberately does not require the admin passphrase (see
@@ -27,11 +27,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Valid latitude/longitude required" }, { status: 400 });
     }
 
+    const locationNote = (await reverseGeocode(latitude, longitude)) ?? "";
+
     recordScan({
       assetId: id,
       latitude,
       longitude,
       accuracy: Number.isFinite(accuracy) ? accuracy : null,
+      locationNote,
       scannedBy,
     });
   } else {

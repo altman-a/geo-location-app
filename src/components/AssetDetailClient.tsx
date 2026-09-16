@@ -55,6 +55,7 @@ export default function AssetDetailClient({
               <tr>
                 <th className="px-3 py-2">When</th>
                 <th className="px-3 py-2">Location</th>
+                <th className="px-3 py-2">Coordinates</th>
                 <th className="px-3 py-2">Accuracy</th>
                 <th className="px-3 py-2">By</th>
               </tr>
@@ -64,9 +65,13 @@ export default function AssetDetailClient({
                 <tr key={s.id} className="border-t border-gray-100">
                   <td className="px-3 py-2">{new Date(s.scanned_at).toLocaleString()}</td>
                   <td className="px-3 py-2">
+                    {s.location_note ||
+                      (s.latitude != null && s.longitude != null ? "Address unavailable" : "—")}
+                  </td>
+                  <td className="px-3 py-2 font-mono text-xs text-gray-500">
                     {s.latitude != null && s.longitude != null
                       ? `${s.latitude.toFixed(5)}, ${s.longitude.toFixed(5)}`
-                      : s.location_note || "—"}
+                      : "—"}
                   </td>
                   <td className="px-3 py-2">{s.accuracy ? `±${Math.round(s.accuracy)} m` : "—"}</td>
                   <td className="px-3 py-2">{s.scanned_by || "—"}</td>
@@ -74,7 +79,7 @@ export default function AssetDetailClient({
               ))}
               {scans.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-3 py-6 text-center text-gray-400">
+                  <td colSpan={5} className="px-3 py-6 text-center text-gray-400">
                     Not scanned yet. Print the label below and scan it once it&apos;s on the asset.
                   </td>
                 </tr>
