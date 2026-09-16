@@ -21,7 +21,8 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
   const [permissionDenied, setPermissionDenied] = useState(false);
   const [result, setResult] = useState<ScanResult | null>(null);
   const [scannedBy, setScannedBy] = useState("");
-  const [manualNote, setManualNote] = useState("");
+  const [manualAddress, setManualAddress] = useState("");
+  const [manualDetails, setManualDetails] = useState("");
 
   useEffect(() => {
     try {
@@ -69,13 +70,15 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
   }
 
   async function submitManual() {
-    const note = manualNote.trim();
-    if (!note) return;
+    const address = manualAddress.trim();
+    if (!address) return;
     setStatus("submitting");
-    await post({ locationNote: note });
+    await post({ address, details: manualDetails.trim() });
   }
 
-  async function post(location: { latitude: number; longitude: number; accuracy: number } | { locationNote: string }) {
+  async function post(
+    location: { latitude: number; longitude: number; accuracy: number } | { address: string; details: string }
+  ) {
     try {
       const res = await fetch(`/api/assets/${assetId}/scan`, {
         method: "POST",
@@ -88,10 +91,10 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
       }
       const data = await res.json();
       setResult({
-        latitude: "latitude" in location ? location.latitude : null,
-        longitude: "longitude" in location ? location.longitude : null,
+        latitude: data.asset?.latitude ?? null,
+        longitude: data.asset?.longitude ?? null,
         accuracy: "accuracy" in location ? location.accuracy : null,
-        locationNote: data.asset?.location_note ?? ("locationNote" in location ? location.locationNote : ""),
+        locationNote: data.asset?.location_note ?? "",
         scannedAt: data.asset?.scanned_at ?? new Date().toISOString(),
       });
       setStatus("success");
@@ -139,7 +142,7 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
             <p className="font-medium">Location updated</p>
             <p>{new Date(result.scannedAt).toLocaleString()}</p>
             {result.accuracy ? <p>Accuracy: ±{Math.round(result.accuracy)} m</p> : null}
-            {result.locationNote && !result.latitude ? <p>Location: {result.locationNote}</p> : null}
+            {result.locationNote ? <p>Location: {result.locationNote}</p> : null}
           </div>
           {result.latitude != null && result.longitude != null && (
             <MapLoader
@@ -154,23 +157,41 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
       )}
 
       {showManualFallback && (
-        <div className="flex flex-col gap-2 rounded border border-gray-200 p-4">
-          <label className="text-sm font-medium text-gray-700" htmlFor="manualNote">
-            No GPS? Describe where this asset is
-          </label>
-          <input
-            id="manualNote"
-            value={manualNote}
-            onChange={(e) => setManualNote(e.target.value)}
-            placeholder="e.g. Behind Building B, north lot"
-            className="rounded border border-gray-300 px-3 py-2 text-base text-gray-900"
-          />
+        <div className="flex flex-col gap-3 rounded border border-gray-200 p-4">
+          <p className="text-sm font-medium text-gray-700">No GPS? Enter the location instead</p>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-sm text-gray-600" htmlFor="manualAddress">
+              Street address
+            </label>
+            <input
+              id="manualAddress"
+              value={manualAddress}
+              onChange={(e) => setManualAddress(e.target.value)}
+              placeholder="123 Main St, City, State ZIP"
+              className="rounded border border-gray-300 px-3 py-2 text-base text-gray-900"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-sm text-gray-600" htmlFor="manualDetails">
+              More specific? (optional)
+            </label>
+            <input
+              id="manualDetails"
+              value={manualDetails}
+              onChange={(e) => setManualDetails(e.target.value)}
+              placeholder="e.g. Behind Building B, north lot"
+              className="rounded border border-gray-300 px-3 py-2 text-base text-gray-900"
+            />
+          </div>
+
           <button
             onClick={submitManual}
-            disabled={!manualNote.trim()}
+            disabled={!manualAddress.trim()}
             className="self-start rounded bg-gray-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
           >
-            Save without GPS
+            Save location
           </button>
         </div>
       )}

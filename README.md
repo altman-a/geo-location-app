@@ -91,3 +91,10 @@ a proper `.backup` is cleaner).
   with each scan so you can judge it.
 - If a QR label gets damaged, the asset ID is also printed as text on the
   label so it can be reissued/reprinted from the dashboard.
+- If a scanner's browser can't get a GPS fix (permission denied, no signal,
+  no GPS chip), the scan page falls back to a typed street address. The
+  server geocodes it via OpenStreetMap's free Nominatim service so it still
+  shows up as a map pin; if that lookup fails (offline, address not found,
+  Nominatim down) the address text is still recorded against the asset, just
+  without a pin. This needs outbound internet access from wherever you host
+  the app — it's not reachable from network-isolated/sandboxed setups.
