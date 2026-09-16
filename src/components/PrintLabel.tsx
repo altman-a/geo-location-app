@@ -26,7 +26,7 @@ export function PrintLabelCard({
 }) {
   return (
     <div>
-      <div className="print-label inline-flex w-64 flex-col items-center gap-2 rounded-xl border border-neutral-200 bg-white p-4 text-center shadow-sm print:w-full print:rounded-none print:border-0 print:p-0 print:shadow-none">
+      <div className="print-label surface inline-flex w-64 flex-col items-center gap-2 p-4 text-center print:w-full print:rounded-none print:border-0 print:p-0 print:shadow-none">
         <div className="h-1 w-10 rounded-full bg-brand-500 print:hidden" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={qrDataUrl} alt={`QR code for ${assetName}`} className="h-40 w-40" />

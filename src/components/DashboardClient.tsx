@@ -116,22 +116,26 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
             <button
               key={s}
               onClick={() => setFilter(active ? "all" : s)}
-              className={`rounded-lg border px-4 py-2.5 text-left shadow-sm transition-colors ${
-                active ? "border-brand-500 bg-brand-50" : "border-neutral-300 bg-white hover:bg-neutral-50"
+              className={`surface-interactive relative overflow-hidden px-4 py-2.5 text-left ${
+                active ? "border-brand-500 ring-1 ring-brand-500" : ""
               }`}
             >
-              <div className="text-2xl font-extrabold text-neutral-900">{count}</div>
+              {active && <span className="absolute inset-x-0 top-0 h-1 bg-brand-500" />}
+              <div className="text-2xl font-extrabold tracking-tight text-neutral-900">{count}</div>
               <div className="text-xs font-bold uppercase tracking-wide text-neutral-500">{STATUS_LABELS[s]}</div>
             </button>
           );
         })}
         <button
           onClick={() => setFilter(filter === "attention" ? "all" : "attention")}
-          className={`rounded-lg border px-4 py-2.5 text-left shadow-sm transition-colors ${
-            filter === "attention" ? "border-amber-500 bg-amber-50" : "border-neutral-300 bg-white hover:bg-neutral-50"
+          className={`surface-interactive relative overflow-hidden px-4 py-2.5 text-left ${
+            filter === "attention" ? "border-amber-500 ring-1 ring-amber-500" : ""
           }`}
         >
-          <div className={`text-2xl font-extrabold ${filter === "attention" ? "text-amber-700" : "text-neutral-900"}`}>
+          {filter === "attention" && <span className="absolute inset-x-0 top-0 h-1 bg-amber-500" />}
+          <div
+            className={`text-2xl font-extrabold tracking-tight ${filter === "attention" ? "text-amber-700" : "text-neutral-900"}`}
+          >
             {attentionCount}
           </div>
           <div
@@ -161,7 +165,7 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by name, ID, type, or customer..."
-            className="w-full rounded-lg border border-neutral-300 py-2 pl-8 pr-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+            className="field w-full py-2 pl-8 pr-3"
           />
         </div>
         <div className="flex items-center gap-2">
@@ -176,10 +180,10 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-neutral-300 bg-white shadow-sm">
-        <div className="overflow-x-auto">
+      <div className="surface overflow-hidden">
+        <div className="max-h-[560px] overflow-auto">
           <table className="w-full min-w-[900px] text-left text-sm">
-            <thead className="bg-neutral-50 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+            <thead className="table-sticky-head text-xs font-semibold uppercase tracking-wide text-neutral-500 shadow-[0_1px_0_rgba(0,0,0,0.06)]">
               <tr>
                 <th className="whitespace-nowrap px-4 py-3">Name</th>
                 <th className="whitespace-nowrap px-4 py-3">Status</th>
@@ -193,11 +197,14 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
-              {filtered.map((a) => {
+              {filtered.map((a, i) => {
                 const status = a.status as AssetStatus;
                 const attention = needsAttention(a);
                 return (
-                  <tr key={a.id} className="hover:bg-brand-50/40">
+                  <tr
+                    key={a.id}
+                    className={`transition-colors hover:bg-brand-50/60 ${i % 2 === 1 ? "bg-neutral-50/70" : "bg-white"}`}
+                  >
                     <td className="whitespace-nowrap px-4 py-3">
                       <Link href={`/assets/${a.id}`} className="font-medium text-brand-700 hover:underline">
                         {a.name}

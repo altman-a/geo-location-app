@@ -43,7 +43,7 @@ function LoginForm() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-neutral-100 px-4">
-      <div className="w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-8 shadow-sm">
+      <div className="surface w-full max-w-sm p-8">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <Logo />
           <p className="text-sm text-neutral-500">Enter the team passphrase to continue.</p>
@@ -55,7 +55,7 @@ function LoginForm() {
             value={passphrase}
             onChange={(e) => setPassphrase(e.target.value)}
             placeholder="Passphrase"
-            className="rounded-lg border border-neutral-300 px-3 py-2.5 text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+            className="field py-2.5 text-base"
           />
           {error && <p className="text-sm text-red-600">{error}</p>}
           <button type="submit" disabled={loading || !passphrase} className="btn-primary w-full">

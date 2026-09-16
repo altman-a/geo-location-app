@@ -1,8 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f4f4f2;
+  --background: #f5f5f7;
   --foreground: #141414;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 28px -18px rgba(15, 23, 42, 0.18);
+  --shadow-card-hover: 0 2px 6px rgba(15, 23, 42, 0.06), 0 20px 40px -18px rgba(15, 23, 42, 0.24);
 }
 
 @theme inline {
@@ -40,21 +42,47 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 /* Shared pill-button shapes, matching the rounded-pill CTA style. */
 @layer components {
   .btn-primary {
-    @apply rounded-full bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-700 disabled:opacity-50;
+    @apply rounded-full bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-all duration-150 ease-out hover:bg-brand-700 hover:shadow-md active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100;
   }
   .btn-secondary {
-    @apply rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-sm font-bold text-neutral-800 shadow-sm transition-colors hover:bg-neutral-50 disabled:opacity-50;
+    @apply rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-sm font-bold text-neutral-800 shadow-sm transition-all duration-150 ease-out hover:border-neutral-400 hover:bg-neutral-50 hover:shadow-md active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100;
   }
   .btn-danger {
-    @apply rounded-full border border-red-200 px-5 py-2.5 text-sm font-bold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50;
+    @apply rounded-full border border-red-200 px-5 py-2.5 text-sm font-bold text-red-600 transition-all duration-150 ease-out hover:border-red-300 hover:bg-red-50 active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100;
   }
   .eyebrow {
     @apply text-sm font-bold uppercase tracking-wide text-brand-600;
+  }
+
+  /* Elevated white "card" surface used for panels, tiles, and table wrappers.
+     Centralized here so every box in the app reads as one consistent system. */
+  .surface {
+    @apply rounded-2xl border border-neutral-200/80 bg-white;
+    box-shadow: var(--shadow-card);
+  }
+  .surface-interactive {
+    @apply rounded-2xl border border-neutral-200/80 bg-white cursor-pointer transition-all duration-150 ease-out hover:-translate-y-0.5 hover:border-neutral-300;
+    box-shadow: var(--shadow-card);
+  }
+  .surface-interactive:hover {
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  /* Form fields: consistent radius/focus treatment across every input. */
+  .field {
+    @apply rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-sm text-neutral-900 shadow-[inset_0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-150 ease-out placeholder:text-neutral-400 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10;
+  }
+
+  /* Zebra-striped, sticky-header data tables. */
+  .table-sticky-head {
+    @apply sticky top-0 z-10 bg-neutral-50/95 backdrop-blur-sm;
   }
 }
 

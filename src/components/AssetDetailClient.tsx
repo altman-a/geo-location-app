@@ -50,7 +50,7 @@ export default function AssetDetailClient({ asset, scans }: { asset: Asset; scan
       {editing ? (
         <AssetEditForm asset={asset} onDone={() => setEditing(false)} />
       ) : (
-        <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+        <div className="surface flex flex-col gap-3 p-5">
           <div className="flex flex-wrap items-center gap-2">
             <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase ${STATUS_BADGE_CLASSES[status]}`}>
               {STATUS_LABELS[status] ?? status}
@@ -103,10 +103,10 @@ export default function AssetDetailClient({ asset, scans }: { asset: Asset; scan
 
       <div>
         <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">Scan history</h2>
-        <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
-          <div className="overflow-x-auto">
+        <div className="surface overflow-hidden">
+          <div className="max-h-[480px] overflow-auto">
             <table className="w-full min-w-[700px] text-left text-sm">
-              <thead className="bg-neutral-50 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              <thead className="table-sticky-head text-xs font-semibold uppercase tracking-wide text-neutral-500 shadow-[0_1px_0_rgba(0,0,0,0.06)]">
                 <tr>
                   <th className="whitespace-nowrap px-4 py-3">When</th>
                   <th className="whitespace-nowrap px-4 py-3">Photo</th>
@@ -117,8 +117,8 @@ export default function AssetDetailClient({ asset, scans }: { asset: Asset; scan
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
-                {scans.map((s) => (
-                  <tr key={s.id}>
+                {scans.map((s, i) => (
+                  <tr key={s.id} className={`transition-colors hover:bg-brand-50/60 ${i % 2 === 1 ? "bg-neutral-50/70" : "bg-white"}`}>
                     <td className="whitespace-nowrap px-4 py-3 text-neutral-700">{new Date(s.scanned_at).toLocaleString()}</td>
                     <td className="whitespace-nowrap px-4 py-3">
                       {s.photo_path ? (

@@ -9,19 +9,19 @@ export default function Nav() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="border-b border-neutral-700 bg-neutral-800">
+    <header className="sticky top-0 z-40 border-b border-black/40 bg-neutral-800/90 shadow-[0_1px_0_rgba(255,255,255,0.04),0_8px_24px_-12px_rgba(0,0,0,0.5)] backdrop-blur-md supports-[backdrop-filter]:bg-neutral-800/80">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/" className="shrink-0" onClick={() => setOpen(false)}>
+        <a href="/" className="shrink-0 transition-opacity hover:opacity-90" onClick={() => setOpen(false)}>
           <Logo dark size="sm" />
         </a>
 
-        <nav className="hidden items-center gap-5 text-sm font-bold uppercase tracking-wide text-neutral-300 md:flex">
+        <nav className="hidden items-center gap-6 text-sm font-bold uppercase tracking-wide text-neutral-300 md:flex">
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/" className="hover:text-brand-400">
+          <a href="/" className="transition-colors hover:text-brand-400">
             Dashboard
           </a>
-          <Link href="/analytics" className="hover:text-brand-400">
+          <Link href="/analytics" className="transition-colors hover:text-brand-400">
             Analytics
           </Link>
           <LogoutButton />
@@ -35,7 +35,7 @@ export default function Nav() {
           onClick={() => setOpen((v) => !v)}
           aria-label="Toggle menu"
           aria-expanded={open}
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-300 hover:bg-neutral-700 md:hidden"
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-300 transition-colors hover:bg-neutral-700 md:hidden"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-6 w-6">
             {open ? (

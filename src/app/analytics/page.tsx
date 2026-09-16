@@ -22,7 +22,7 @@ export default async function AnalyticsPage() {
       <Nav />
       <main className="mx-auto max-w-6xl px-4 py-8">
         <p className="eyebrow">Insights</p>
-        <h1 className="mb-5 text-3xl font-extrabold text-neutral-900">Analytics</h1>
+        <h1 className="mb-5 text-3xl font-extrabold tracking-tight text-neutral-900">Analytics</h1>
         <AnalyticsCharts stats={stats} daily={daily} topScanners={topScanners} topCustomers={topCustomers} stale={stale} />
       </main>
     </div>

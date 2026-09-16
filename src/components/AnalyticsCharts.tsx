@@ -4,8 +4,8 @@ import { daysSince } from "@/lib/assetStatus";
 
 function StatTile({ label, value }: { label: string; value: number | string }) {
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white px-4 py-2.5 shadow-sm">
-      <div className="text-2xl font-extrabold text-neutral-900">{value}</div>
+    <div className="surface-interactive px-4 py-2.5">
+      <div className="text-2xl font-extrabold tracking-tight text-neutral-900">{value}</div>
       <div className="text-xs font-bold uppercase tracking-wide text-neutral-500">{label}</div>
     </div>
   );
@@ -77,7 +77,7 @@ function BarList({
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+    <div className="surface p-5">
       <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-neutral-500">{title}</h2>
       {children}
     </div>
@@ -146,10 +146,13 @@ export default function AnalyticsCharts({
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
-                {stale.map((a) => {
+                {stale.map((a, i) => {
                   const days = daysSince(a.lastScannedAt);
                   return (
-                    <tr key={a.id}>
+                    <tr
+                      key={a.id}
+                      className={`transition-colors hover:bg-brand-50/60 ${i % 2 === 1 ? "bg-neutral-50/70" : "bg-white"}`}
+                    >
                       <td className="max-w-[200px] truncate py-2 pr-4">
                         <a href={`/assets/${a.id}`} className="font-medium text-brand-700 hover:underline">
                           {a.name}

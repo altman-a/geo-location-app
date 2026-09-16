@@ -7,7 +7,7 @@ export default function NewAssetPage() {
       <Nav />
       <main className="mx-auto max-w-6xl px-4 py-8">
         <p className="eyebrow">New</p>
-        <h1 className="mb-5 text-3xl font-extrabold text-neutral-900">Add Asset</h1>
+        <h1 className="mb-5 text-3xl font-extrabold tracking-tight text-neutral-900">Add Asset</h1>
         <NewAssetForm />
       </main>
     </div>

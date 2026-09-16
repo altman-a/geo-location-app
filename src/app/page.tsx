@@ -12,7 +12,7 @@ export default async function DashboardPage() {
       <Nav />
       <main className="mx-auto max-w-6xl px-4 py-8">
         <p className="eyebrow">Dashboard</p>
-        <h1 className="mb-5 text-3xl font-extrabold text-neutral-900">Assets ({assets.length})</h1>
+        <h1 className="mb-5 text-3xl font-extrabold tracking-tight text-neutral-900">Assets ({assets.length})</h1>
         <DashboardClient assets={assets} />
       </main>
     </div>
