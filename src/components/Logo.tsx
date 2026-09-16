@@ -1,4 +1,4 @@
-export default function Logo({ size = "md" }: { size?: "sm" | "md" }) {
+export default function Logo({ size = "md", dark = false }: { size?: "sm" | "md"; dark?: boolean }) {
   const iconSize = size === "sm" ? "h-8 w-8" : "h-10 w-10";
   const nameSize = size === "sm" ? "text-sm" : "text-base";
 
@@ -15,10 +15,14 @@ export default function Logo({ size = "md" }: { size?: "sm" | "md" }) {
         </svg>
       </div>
       <div className="leading-tight">
-        <div className={`font-extrabold uppercase tracking-tight text-neutral-900 ${nameSize}`}>
+        <div
+          className={`font-extrabold uppercase tracking-tight ${dark ? "text-white" : "text-neutral-900"} ${nameSize}`}
+        >
           Asset Tracker
         </div>
-        <div className="text-[10px] font-bold uppercase tracking-wider text-brand-600">
+        <div
+          className={`text-[10px] font-bold uppercase tracking-wider ${dark ? "text-brand-400" : "text-brand-600"}`}
+        >
           Live Location Tracking
         </div>
       </div>
