@@ -178,18 +178,18 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
 
       <div className="overflow-hidden rounded-xl border border-neutral-300 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="bg-neutral-50 text-xs font-semibold uppercase tracking-wide text-neutral-500">
               <tr>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Customer / Site</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Qty</th>
-                <th className="px-4 py-3">Current Location</th>
-                <th className="px-4 py-3">Coordinates</th>
-                <th className="px-4 py-3">Last Scanned</th>
-                <th className="px-4 py-3">By</th>
+                <th className="whitespace-nowrap px-4 py-3">Name</th>
+                <th className="whitespace-nowrap px-4 py-3">Status</th>
+                <th className="whitespace-nowrap px-4 py-3">Customer / Site</th>
+                <th className="whitespace-nowrap px-4 py-3">Type</th>
+                <th className="whitespace-nowrap px-4 py-3">Qty</th>
+                <th className="whitespace-nowrap px-4 py-3">Current Location</th>
+                <th className="whitespace-nowrap px-4 py-3">Coordinates</th>
+                <th className="whitespace-nowrap px-4 py-3">Last Scanned</th>
+                <th className="whitespace-nowrap px-4 py-3">By</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
@@ -198,13 +198,13 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
                 const attention = needsAttention(a);
                 return (
                   <tr key={a.id} className="hover:bg-brand-50/40">
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-4 py-3">
                       <Link href={`/assets/${a.id}`} className="font-medium text-brand-700 hover:underline">
                         {a.name}
                       </Link>
                       <div className="font-mono text-xs text-neutral-400">{a.id}</div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-4 py-3">
                       <div className="flex flex-col items-start gap-1">
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-xs font-bold uppercase ${STATUS_BADGE_CLASSES[status] ?? "bg-neutral-100 text-neutral-700"}`}
@@ -218,22 +218,22 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-neutral-600">
+                    <td className="max-w-[220px] truncate px-4 py-3 text-neutral-600">
                       {a.customer_name || a.site_reference ? (
                         <>
-                          <div className="font-medium text-neutral-800">{a.customer_name || "—"}</div>
-                          {a.site_reference && <div className="text-xs text-neutral-500">{a.site_reference}</div>}
+                          <div className="truncate font-medium text-neutral-800">{a.customer_name || "—"}</div>
+                          {a.site_reference && <div className="truncate text-xs text-neutral-500">{a.site_reference}</div>}
                           {a.status === "deployed" && (
-                            <div className="text-xs text-neutral-400">{daysSince(a.deployed_at) ?? 0} days on site</div>
+                            <div className="truncate text-xs text-neutral-400">{daysSince(a.deployed_at) ?? 0} days on site</div>
                           )}
                         </>
                       ) : (
                         "—"
                       )}
                     </td>
-                    <td className="px-4 py-3 text-neutral-600">{a.asset_type || "—"}</td>
-                    <td className="px-4 py-3 text-neutral-600">{a.quantity}</td>
-                    <td className="px-4 py-3 text-neutral-600">
+                    <td className="whitespace-nowrap px-4 py-3 text-neutral-600">{a.asset_type || "—"}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-neutral-600">{a.quantity}</td>
+                    <td className="max-w-[220px] truncate px-4 py-3 text-neutral-600">
                       {a.location_note ? (
                         a.latitude != null && a.longitude != null ? (
                           <a
@@ -253,15 +253,15 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
                         <span className="text-neutral-400">Not scanned yet</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-neutral-500">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-neutral-500">
                       {a.latitude != null && a.longitude != null
                         ? `${a.latitude.toFixed(5)}, ${a.longitude.toFixed(5)}`
                         : "—"}
                     </td>
-                    <td className="px-4 py-3 text-neutral-600">
+                    <td className="whitespace-nowrap px-4 py-3 text-neutral-600">
                       {a.scanned_at ? new Date(a.scanned_at).toLocaleString() : "—"}
                     </td>
-                    <td className="px-4 py-3 text-neutral-600">{a.scanned_by || "—"}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-neutral-600">{a.scanned_by || "—"}</td>
                   </tr>
                 );
               })}

@@ -105,22 +105,22 @@ export default function AssetDetailClient({ asset, scans }: { asset: Asset; scan
         <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">Scan history</h2>
         <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[700px] text-left text-sm">
               <thead className="bg-neutral-50 text-xs font-semibold uppercase tracking-wide text-neutral-500">
                 <tr>
-                  <th className="px-4 py-3">When</th>
-                  <th className="px-4 py-3">Photo</th>
-                  <th className="px-4 py-3">Location</th>
-                  <th className="px-4 py-3">Coordinates</th>
-                  <th className="px-4 py-3">Accuracy</th>
-                  <th className="px-4 py-3">By</th>
+                  <th className="whitespace-nowrap px-4 py-3">When</th>
+                  <th className="whitespace-nowrap px-4 py-3">Photo</th>
+                  <th className="whitespace-nowrap px-4 py-3">Location</th>
+                  <th className="whitespace-nowrap px-4 py-3">Coordinates</th>
+                  <th className="whitespace-nowrap px-4 py-3">Accuracy</th>
+                  <th className="whitespace-nowrap px-4 py-3">By</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {scans.map((s) => (
                   <tr key={s.id}>
-                    <td className="px-4 py-3 text-neutral-700">{new Date(s.scanned_at).toLocaleString()}</td>
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-4 py-3 text-neutral-700">{new Date(s.scanned_at).toLocaleString()}</td>
+                    <td className="whitespace-nowrap px-4 py-3">
                       {s.photo_path ? (
                         <a href={`/api/uploads/${s.photo_path}`} target="_blank" rel="noreferrer">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -134,19 +134,19 @@ export default function AssetDetailClient({ asset, scans }: { asset: Asset; scan
                         <span className="text-neutral-300">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-neutral-600">
+                    <td className="max-w-[220px] truncate px-4 py-3 text-neutral-600">
                       {s.location_note ||
                         (s.latitude != null && s.longitude != null ? "Address unavailable" : "—")}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-neutral-500">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-neutral-500">
                       {s.latitude != null && s.longitude != null
                         ? `${s.latitude.toFixed(5)}, ${s.longitude.toFixed(5)}`
                         : "—"}
                     </td>
-                    <td className="px-4 py-3 text-neutral-600">
+                    <td className="whitespace-nowrap px-4 py-3 text-neutral-600">
                       {s.accuracy ? `±${Math.round(s.accuracy)} m` : "—"}
                     </td>
-                    <td className="px-4 py-3 text-neutral-600">{s.scanned_by || "—"}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-neutral-600">{s.scanned_by || "—"}</td>
                   </tr>
                 ))}
                 {scans.length === 0 && (

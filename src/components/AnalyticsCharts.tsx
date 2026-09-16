@@ -137,12 +137,12 @@ export default function AnalyticsCharts({
           <EmptyState>No deployed assets right now.</EmptyState>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[480px] text-left text-sm">
               <thead className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
                 <tr>
-                  <th className="py-2 pr-4">Asset</th>
-                  <th className="py-2 pr-4">Customer</th>
-                  <th className="py-2 pr-4">Last Scanned</th>
+                  <th className="whitespace-nowrap py-2 pr-4">Asset</th>
+                  <th className="whitespace-nowrap py-2 pr-4">Customer</th>
+                  <th className="whitespace-nowrap py-2 pr-4">Last Scanned</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
@@ -150,13 +150,13 @@ export default function AnalyticsCharts({
                   const days = daysSince(a.lastScannedAt);
                   return (
                     <tr key={a.id}>
-                      <td className="py-2 pr-4">
+                      <td className="max-w-[200px] truncate py-2 pr-4">
                         <a href={`/assets/${a.id}`} className="font-medium text-brand-700 hover:underline">
                           {a.name}
                         </a>
                       </td>
-                      <td className="py-2 pr-4 text-neutral-600">{a.customerName || "—"}</td>
-                      <td className="py-2 pr-4 text-neutral-600">
+                      <td className="max-w-[160px] truncate py-2 pr-4 text-neutral-600">{a.customerName || "—"}</td>
+                      <td className="whitespace-nowrap py-2 pr-4 text-neutral-600">
                         {days === null ? (
                           <span className="font-medium text-red-600">Never scanned</span>
                         ) : (
