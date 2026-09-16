@@ -5,20 +5,23 @@ import MapLoader from "./MapLoader";
 
 const NAME_KEY = "arrco_scanner_name";
 
-type Status = "locating" | "submitting" | "success" | "error";
+type Status = "locating" | "submitting" | "error" | "success";
 
 type ScanResult = {
-  latitude: number;
-  longitude: number;
+  latitude: number | null;
+  longitude: number | null;
   accuracy: number | null;
+  locationNote: string;
   scannedAt: string;
 };
 
 export default function ScanClient({ assetId, assetName }: { assetId: string; assetName: string }) {
   const [status, setStatus] = useState<Status>("locating");
   const [error, setError] = useState<string | null>(null);
+  const [permissionDenied, setPermissionDenied] = useState(false);
   const [result, setResult] = useState<ScanResult | null>(null);
   const [scannedBy, setScannedBy] = useState("");
+  const [manualNote, setManualNote] = useState("");
 
   useEffect(() => {
     try {
@@ -35,34 +38,49 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
   function run() {
     setStatus("locating");
     setError(null);
+    setPermissionDenied(false);
 
     if (!("geolocation" in navigator)) {
       setStatus("error");
-      setError("This browser doesn't support location. Try updating it or use a different device.");
+      setError("This browser doesn't support location.");
       return;
     }
 
     navigator.geolocation.getCurrentPosition(
-      (pos) => submit(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy),
+      (pos) => submitCoords(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy),
       (err) => {
         setStatus("error");
-        setError(
-          err.code === err.PERMISSION_DENIED
-            ? "Location permission was denied. Enable location for this site in your browser settings, then try again."
-            : "Couldn't get a location fix. Move to a spot with better GPS/signal and try again."
-        );
+        if (err.code === err.PERMISSION_DENIED) {
+          setPermissionDenied(true);
+          setError(
+            "Location access is blocked for this site. You'll need to turn it back on in your browser (or your phone's Location Services) to auto-capture GPS — or just type the location below."
+          );
+        } else {
+          setError("Couldn't get a GPS fix (no signal, or it timed out). Try again, or type the location below.");
+        }
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   }
 
-  async function submit(latitude: number, longitude: number, accuracy: number) {
+  async function submitCoords(latitude: number, longitude: number, accuracy: number) {
     setStatus("submitting");
+    await post({ latitude, longitude, accuracy });
+  }
+
+  async function submitManual() {
+    const note = manualNote.trim();
+    if (!note) return;
+    setStatus("submitting");
+    await post({ locationNote: note });
+  }
+
+  async function post(location: { latitude: number; longitude: number; accuracy: number } | { locationNote: string }) {
     try {
       const res = await fetch(`/api/assets/${assetId}/scan`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ latitude, longitude, accuracy, scannedBy }),
+        body: JSON.stringify({ ...location, scannedBy }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -70,9 +88,10 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
       }
       const data = await res.json();
       setResult({
-        latitude,
-        longitude,
-        accuracy,
+        latitude: "latitude" in location ? location.latitude : null,
+        longitude: "longitude" in location ? location.longitude : null,
+        accuracy: "accuracy" in location ? location.accuracy : null,
+        locationNote: data.asset?.location_note ?? ("locationNote" in location ? location.locationNote : ""),
         scannedAt: data.asset?.scanned_at ?? new Date().toISOString(),
       });
       setStatus("success");
@@ -87,26 +106,30 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
     }
   }
 
+  const showManualFallback = status === "error";
+
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col gap-4 px-4 py-8">
       <div>
         <p className="text-sm text-gray-500">Asset</p>
-        <h1 className="text-2xl font-semibold">{assetName}</h1>
+        <h1 className="text-2xl font-semibold text-gray-900">{assetName}</h1>
         <p className="font-mono text-xs text-gray-400">{assetId}</p>
       </div>
 
       {(status === "locating" || status === "submitting") && (
         <div className="rounded border border-gray-200 bg-gray-50 p-4 text-sm text-gray-600">
-          {status === "locating" ? "Getting your location..." : "Saving location..."}
+          {status === "locating" ? "Getting your location..." : "Saving..."}
         </div>
       )}
 
       {status === "error" && (
         <div className="flex flex-col gap-3 rounded border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           <p>{error}</p>
-          <button onClick={run} className="self-start rounded bg-red-600 px-3 py-1.5 text-white">
-            Try again
-          </button>
+          {!permissionDenied && (
+            <button onClick={run} className="self-start rounded bg-red-600 px-3 py-1.5 text-white">
+              Try again
+            </button>
+          )}
         </div>
       )}
 
@@ -116,13 +139,38 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
             <p className="font-medium">Location updated</p>
             <p>{new Date(result.scannedAt).toLocaleString()}</p>
             {result.accuracy ? <p>Accuracy: ±{Math.round(result.accuracy)} m</p> : null}
+            {result.locationNote && !result.latitude ? <p>Location: {result.locationNote}</p> : null}
           </div>
-          <MapLoader
-            points={[{ id: assetId, name: assetName, latitude: result.latitude, longitude: result.longitude }]}
-            height={240}
-          />
-          <button onClick={run} className="rounded border border-gray-300 px-3 py-2 text-sm">
+          {result.latitude != null && result.longitude != null && (
+            <MapLoader
+              points={[{ id: assetId, name: assetName, latitude: result.latitude, longitude: result.longitude }]}
+              height={240}
+            />
+          )}
+          <button onClick={run} className="rounded border border-gray-300 px-3 py-2 text-sm text-gray-700">
             Update location again
+          </button>
+        </div>
+      )}
+
+      {showManualFallback && (
+        <div className="flex flex-col gap-2 rounded border border-gray-200 p-4">
+          <label className="text-sm font-medium text-gray-700" htmlFor="manualNote">
+            No GPS? Describe where this asset is
+          </label>
+          <input
+            id="manualNote"
+            value={manualNote}
+            onChange={(e) => setManualNote(e.target.value)}
+            placeholder="e.g. Behind Building B, north lot"
+            className="rounded border border-gray-300 px-3 py-2 text-base text-gray-900"
+          />
+          <button
+            onClick={submitManual}
+            disabled={!manualNote.trim()}
+            className="self-start rounded bg-gray-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+          >
+            Save without GPS
           </button>
         </div>
       )}
@@ -136,7 +184,7 @@ export default function ScanClient({ assetId, assetName }: { assetId: string; as
           value={scannedBy}
           onChange={(e) => setScannedBy(e.target.value)}
           placeholder="e.g. AJ"
-          className="rounded border border-gray-300 px-3 py-2 text-base"
+          className="rounded border border-gray-300 px-3 py-2 text-base text-gray-900"
         />
       </div>
     </div>

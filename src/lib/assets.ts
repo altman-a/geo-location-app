@@ -14,6 +14,7 @@ export type AssetWithLocation = Asset & {
   latitude: number | null;
   longitude: number | null;
   accuracy: number | null;
+  location_note: string | null;
   scanned_by: string | null;
   scanned_at: string | null;
   scan_count: number;
@@ -22,9 +23,10 @@ export type AssetWithLocation = Asset & {
 export type Scan = {
   id: string;
   asset_id: string;
-  latitude: number;
-  longitude: number;
+  latitude: number | null;
+  longitude: number | null;
   accuracy: number | null;
+  location_note: string;
   scanned_by: string;
   scanned_at: string;
 };
@@ -57,7 +59,7 @@ export function createAsset(input: { name: string; assetType?: string; notes?: s
 const LIST_QUERY = `
   SELECT
     a.id, a.name, a.asset_type, a.notes, a.status, a.created_at,
-    s.latitude, s.longitude, s.accuracy, s.scanned_by, s.scanned_at,
+    s.latitude, s.longitude, s.accuracy, s.location_note, s.scanned_by, s.scanned_at,
     (SELECT COUNT(*) FROM scans WHERE asset_id = a.id) AS scan_count
   FROM assets a
   LEFT JOIN scans s ON s.id = (
@@ -87,24 +89,26 @@ export function assetExists(id: string): boolean {
 
 export function recordScan(input: {
   assetId: string;
-  latitude: number;
-  longitude: number;
+  latitude?: number | null;
+  longitude?: number | null;
   accuracy?: number | null;
+  locationNote?: string;
   scannedBy?: string;
 }): Scan {
   const scan: Scan = {
     id: crypto.randomUUID(),
     asset_id: normalizeAssetId(input.assetId),
-    latitude: input.latitude,
-    longitude: input.longitude,
+    latitude: input.latitude ?? null,
+    longitude: input.longitude ?? null,
     accuracy: input.accuracy ?? null,
+    location_note: (input.locationNote ?? "").trim(),
     scanned_by: (input.scannedBy ?? "").trim(),
     scanned_at: new Date().toISOString(),
   };
 
   db.prepare(
-    `INSERT INTO scans (id, asset_id, latitude, longitude, accuracy, scanned_by, scanned_at)
-     VALUES (@id, @asset_id, @latitude, @longitude, @accuracy, @scanned_by, @scanned_at)`
+    `INSERT INTO scans (id, asset_id, latitude, longitude, accuracy, location_note, scanned_by, scanned_at)
+     VALUES (@id, @asset_id, @latitude, @longitude, @accuracy, @location_note, @scanned_by, @scanned_at)`
   ).run(scan);
 
   return scan;

@@ -27,9 +27,10 @@ function init(): Database.Database {
     CREATE TABLE IF NOT EXISTS scans (
       id TEXT PRIMARY KEY,
       asset_id TEXT NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
-      latitude REAL NOT NULL,
-      longitude REAL NOT NULL,
+      latitude REAL,
+      longitude REAL,
       accuracy REAL,
+      location_note TEXT NOT NULL DEFAULT '',
       scanned_by TEXT NOT NULL DEFAULT '',
       scanned_at TEXT NOT NULL
     );
@@ -37,7 +38,45 @@ function init(): Database.Database {
     CREATE INDEX IF NOT EXISTS idx_scans_asset_scanned_at ON scans(asset_id, scanned_at);
   `);
 
+  migrateScansTableIfNeeded(db);
+
   return db;
+}
+
+// Earlier versions required GPS coordinates on every scan. Devices that deny
+// or never get a location fix need a manual-description fallback instead, so
+// latitude/longitude became optional and a location_note column was added.
+// SQLite can't drop a NOT NULL constraint in place, so rebuild the table.
+function migrateScansTableIfNeeded(db: Database.Database): void {
+  const columns = db.prepare("PRAGMA table_info(scans)").all() as Array<{
+    name: string;
+    notnull: number;
+  }>;
+  if (columns.length === 0) return;
+
+  const latitude = columns.find((c) => c.name === "latitude");
+  const hasLocationNote = columns.some((c) => c.name === "location_note");
+  if (latitude?.notnull !== 1 && hasLocationNote) return;
+
+  db.exec(`
+    BEGIN;
+    ALTER TABLE scans RENAME TO scans_old;
+    CREATE TABLE scans (
+      id TEXT PRIMARY KEY,
+      asset_id TEXT NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+      latitude REAL,
+      longitude REAL,
+      accuracy REAL,
+      location_note TEXT NOT NULL DEFAULT '',
+      scanned_by TEXT NOT NULL DEFAULT '',
+      scanned_at TEXT NOT NULL
+    );
+    INSERT INTO scans (id, asset_id, latitude, longitude, accuracy, scanned_by, scanned_at)
+      SELECT id, asset_id, latitude, longitude, accuracy, scanned_by, scanned_at FROM scans_old;
+    DROP TABLE scans_old;
+    CREATE INDEX IF NOT EXISTS idx_scans_asset_scanned_at ON scans(asset_id, scanned_at);
+    COMMIT;
+  `);
 }
 
 export const db = globalThis.__assetDb ?? init();

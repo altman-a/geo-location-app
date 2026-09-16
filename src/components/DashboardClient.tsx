@@ -18,6 +18,7 @@ function downloadCsv(assets: AssetWithLocation[]) {
     "Status",
     "Latitude",
     "Longitude",
+    "Location Note",
     "Last Scanned At",
     "Last Scanned By",
     "Scan Count",
@@ -30,6 +31,7 @@ function downloadCsv(assets: AssetWithLocation[]) {
     a.status,
     a.latitude ?? "",
     a.longitude ?? "",
+    a.location_note ?? "",
     a.scanned_at ?? "",
     a.scanned_by ?? "",
     a.scan_count,
@@ -111,15 +113,17 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
                 <td className="px-3 py-2 text-gray-600">{a.asset_type || "—"}</td>
                 <td className="px-3 py-2 font-mono text-xs text-gray-500">{a.id}</td>
                 <td className="px-3 py-2 text-gray-600">
-                  {a.latitude != null ? (
+                  {a.latitude != null && a.longitude != null ? (
                     <a
                       className="text-blue-600 hover:underline"
                       target="_blank"
                       rel="noreferrer"
                       href={`https://www.openstreetmap.org/?mlat=${a.latitude}&mlon=${a.longitude}#map=17/${a.latitude}/${a.longitude}`}
                     >
-                      {a.latitude.toFixed(5)}, {a.longitude?.toFixed(5)}
+                      {a.latitude.toFixed(5)}, {a.longitude.toFixed(5)}
                     </a>
+                  ) : a.location_note ? (
+                    a.location_note
                   ) : (
                     "Not scanned yet"
                   )}

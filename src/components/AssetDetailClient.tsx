@@ -17,7 +17,10 @@ export default function AssetDetailClient({
   const router = useRouter();
   const [deleting, setDeleting] = useState(false);
 
-  const points = scans.map((s) => ({
+  const geoScans = scans.filter(
+    (s): s is Scan & { latitude: number; longitude: number } => s.latitude != null && s.longitude != null
+  );
+  const points = geoScans.map((s) => ({
     id: s.id,
     name: assetName,
     latitude: s.latitude,
@@ -61,7 +64,9 @@ export default function AssetDetailClient({
                 <tr key={s.id} className="border-t border-gray-100">
                   <td className="px-3 py-2">{new Date(s.scanned_at).toLocaleString()}</td>
                   <td className="px-3 py-2">
-                    {s.latitude.toFixed(5)}, {s.longitude.toFixed(5)}
+                    {s.latitude != null && s.longitude != null
+                      ? `${s.latitude.toFixed(5)}, ${s.longitude.toFixed(5)}`
+                      : s.location_note || "—"}
                   </td>
                   <td className="px-3 py-2">{s.accuracy ? `±${Math.round(s.accuracy)} m` : "—"}</td>
                   <td className="px-3 py-2">{s.scanned_by || "—"}</td>
