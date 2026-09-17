@@ -10,7 +10,7 @@ export default function Nav() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-black/40 bg-neutral-800/90 shadow-[0_1px_0_rgba(255,255,255,0.04),0_8px_24px_-12px_rgba(0,0,0,0.5)] backdrop-blur-md supports-[backdrop-filter]:bg-neutral-800/80">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+      <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-3">
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/" className="shrink-0 transition-opacity hover:opacity-90" onClick={() => setOpen(false)}>
           <Logo dark size="sm" />
