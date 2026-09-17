@@ -38,3 +38,6 @@ export function daysUntil(dateIso: string | null): number | null {
 // it as "stale" - worth checking on. Configurable via env at build time isn't
 // wired up (this is a client constant), so it's just a sensible default.
 export const STALE_SCAN_DAYS = 14;
+
+// How close a lease end date has to be before it's flagged as "ending soon".
+export const LEASE_WARNING_DAYS = 3;

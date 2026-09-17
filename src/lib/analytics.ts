@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { LEASE_WARNING_DAYS } from "./assetStatus";
 
 export type SummaryStats = {
   totalAssets: number;
@@ -12,6 +13,7 @@ export type DailyScanCount = { date: string; count: number };
 export type NamedCount = { name: string; count: number };
 export type CustomerActivity = { name: string; assetCount: number; totalScans: number };
 export type StaleAsset = { id: string; name: string; customerName: string; lastScannedAt: string | null };
+export type LeaseAlert = { id: string; name: string; customerName: string; leaseEndDate: string };
 
 function isoDaysAgo(days: number): string {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
@@ -97,4 +99,24 @@ export function getStaleDeployedAssets(limit = 10): StaleAsset[] {
        LIMIT ?`
     )
     .all(limit) as StaleAsset[];
+}
+
+// Deployed assets whose lease has already ended, or ends within the
+// LEASE_WARNING_DAYS window - ordered so the most overdue (oldest end date)
+// shows first.
+export function getLeaseAlerts(limit = 10): LeaseAlert[] {
+  const cutoff = new Date(Date.now() + LEASE_WARNING_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  return db
+    .prepare(
+      `SELECT
+         a.id AS id,
+         a.name AS name,
+         a.customer_name AS customerName,
+         a.lease_end_date AS leaseEndDate
+       FROM assets a
+       WHERE a.status = 'deployed' AND a.lease_end_date IS NOT NULL AND a.lease_end_date <= ?
+       ORDER BY a.lease_end_date ASC
+       LIMIT ?`
+    )
+    .all(cutoff, limit) as LeaseAlert[];
 }

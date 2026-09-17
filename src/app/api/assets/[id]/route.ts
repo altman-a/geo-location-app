@@ -32,6 +32,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       body?.nextInspectionDate === null || typeof body?.nextInspectionDate === "string"
         ? body.nextInspectionDate
         : undefined,
+    leaseEndDate:
+      body?.leaseEndDate === null || typeof body?.leaseEndDate === "string" ? body.leaseEndDate : undefined,
     quantity: typeof body?.quantity === "number" ? body.quantity : undefined,
   });
 

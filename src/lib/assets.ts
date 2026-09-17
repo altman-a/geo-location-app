@@ -15,6 +15,7 @@ export type Asset = {
   site_reference: string;
   deployed_at: string | null;
   next_inspection_date: string | null;
+  lease_end_date: string | null;
   quantity: number;
   created_at: string;
 };
@@ -55,6 +56,7 @@ export function createAsset(input: {
   siteReference?: string;
   status?: string;
   nextInspectionDate?: string | null;
+  leaseEndDate?: string | null;
   quantity?: number;
 }): Asset {
   let id = generateAssetId();
@@ -76,15 +78,16 @@ export function createAsset(input: {
     site_reference: (input.siteReference ?? "").trim(),
     deployed_at: status === "deployed" ? new Date().toISOString() : null,
     next_inspection_date: input.nextInspectionDate || null,
+    lease_end_date: input.leaseEndDate || null,
     quantity: normalizeQuantity(input.quantity),
     created_at: new Date().toISOString(),
   };
 
   db.prepare(
     `INSERT INTO assets
-       (id, name, asset_type, notes, status, customer_name, site_reference, deployed_at, next_inspection_date, quantity, created_at)
+       (id, name, asset_type, notes, status, customer_name, site_reference, deployed_at, next_inspection_date, lease_end_date, quantity, created_at)
      VALUES
-       (@id, @name, @asset_type, @notes, @status, @customer_name, @site_reference, @deployed_at, @next_inspection_date, @quantity, @created_at)`
+       (@id, @name, @asset_type, @notes, @status, @customer_name, @site_reference, @deployed_at, @next_inspection_date, @lease_end_date, @quantity, @created_at)`
   ).run(asset);
 
   return asset;
@@ -100,6 +103,7 @@ export function updateAsset(
     siteReference?: string;
     status?: string;
     nextInspectionDate?: string | null;
+    leaseEndDate?: string | null;
     quantity?: number;
   }
 ): Asset | undefined {
@@ -130,6 +134,7 @@ export function updateAsset(
     deployed_at: deployedAt,
     next_inspection_date:
       input.nextInspectionDate !== undefined ? input.nextInspectionDate || null : current.next_inspection_date,
+    lease_end_date: input.leaseEndDate !== undefined ? input.leaseEndDate || null : current.lease_end_date,
     quantity: input.quantity !== undefined ? normalizeQuantity(input.quantity) : current.quantity,
   };
 
@@ -143,6 +148,7 @@ export function updateAsset(
        status = @status,
        deployed_at = @deployed_at,
        next_inspection_date = @next_inspection_date,
+       lease_end_date = @lease_end_date,
        quantity = @quantity
      WHERE id = @id`
   ).run(updated);
@@ -153,7 +159,7 @@ export function updateAsset(
 const LIST_QUERY = `
   SELECT
     a.id, a.name, a.asset_type, a.notes, a.status, a.customer_name, a.site_reference,
-    a.deployed_at, a.next_inspection_date, a.quantity, a.created_at,
+    a.deployed_at, a.next_inspection_date, a.lease_end_date, a.quantity, a.created_at,
     s.latitude, s.longitude, s.accuracy, s.location_note, s.photo_path, s.scanned_by, s.scanned_at,
     (SELECT COUNT(*) FROM scans WHERE asset_id = a.id) AS scan_count
   FROM assets a

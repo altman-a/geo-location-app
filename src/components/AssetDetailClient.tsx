@@ -5,7 +5,14 @@ import { useRouter } from "next/navigation";
 import MapLoader from "./MapLoader";
 import AssetEditForm from "./AssetEditForm";
 import type { Asset, AssetStatus, Scan } from "@/lib/assets";
-import { STATUS_BADGE_CLASSES, STATUS_LABELS, STALE_SCAN_DAYS, daysSince, daysUntil } from "@/lib/assetStatus";
+import {
+  STATUS_BADGE_CLASSES,
+  STATUS_LABELS,
+  STALE_SCAN_DAYS,
+  LEASE_WARNING_DAYS,
+  daysSince,
+  daysUntil,
+} from "@/lib/assetStatus";
 
 export default function AssetDetailClient({ asset, scans }: { asset: Asset; scans: Scan[] }) {
   const router = useRouter();
@@ -28,8 +35,12 @@ export default function AssetDetailClient({ asset, scans }: { asset: Asset; scan
   const dwellDays = daysSince(asset.deployed_at);
   const lastScanDays = daysSince(scans[0]?.scanned_at ?? null);
   const inspectionDays = daysUntil(asset.next_inspection_date);
+  const leaseDays = daysUntil(asset.lease_end_date);
   const isStale = status === "deployed" && (lastScanDays === null || lastScanDays >= STALE_SCAN_DAYS);
   const inspectionOverdue = inspectionDays !== null && inspectionDays < 0;
+  const leaseOverdue = status === "deployed" && leaseDays !== null && leaseDays < 0;
+  const leaseEndingSoon =
+    status === "deployed" && leaseDays !== null && leaseDays >= 0 && leaseDays <= LEASE_WARNING_DAYS;
 
   async function onDelete() {
     if (!confirm(`Delete "${asset.name}" and its scan history? This can't be undone.`)) return;
@@ -65,11 +76,21 @@ export default function AssetDetailClient({ asset, scans }: { asset: Asset; scan
                 Inspection overdue
               </span>
             )}
+            {leaseOverdue && (
+              <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-bold uppercase text-red-700">
+                Lease overdue by {Math.abs(leaseDays as number)}d
+              </span>
+            )}
+            {!leaseOverdue && leaseEndingSoon && (
+              <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold uppercase text-amber-800">
+                Lease ends {leaseDays === 0 ? "today" : `in ${leaseDays}d`}
+              </span>
+            )}
             <button onClick={() => setEditing(true)} className="btn-secondary ml-auto">
               Edit Details
             </button>
           </div>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-5">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3 lg:grid-cols-6">
             <div>
               <dt className="text-neutral-500">Customer</dt>
               <dd className="font-medium text-neutral-900">{asset.customer_name || "—"}</dd>
@@ -92,6 +113,12 @@ export default function AssetDetailClient({ asset, scans }: { asset: Asset; scan
                 {asset.next_inspection_date
                   ? new Date(asset.next_inspection_date).toLocaleDateString()
                   : "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-neutral-500">Lease Ends</dt>
+              <dd className={`font-medium ${leaseOverdue ? "text-red-600" : "text-neutral-900"}`}>
+                {asset.lease_end_date ? new Date(asset.lease_end_date).toLocaleDateString() : "—"}
               </dd>
             </div>
           </dl>

@@ -9,6 +9,7 @@ import {
   STATUS_BADGE_CLASSES,
   STATUS_LABELS,
   STALE_SCAN_DAYS,
+  LEASE_WARNING_DAYS,
   daysSince,
   daysUntil,
   type AssetStatus,
@@ -30,6 +31,7 @@ function downloadCsv(assets: AssetWithLocation[]) {
     "Job/Site",
     "Days Deployed",
     "Next Inspection",
+    "Lease End Date",
     "Latitude",
     "Longitude",
     "Location Note",
@@ -48,6 +50,7 @@ function downloadCsv(assets: AssetWithLocation[]) {
     a.site_reference,
     daysSince(a.deployed_at) ?? "",
     a.next_inspection_date ?? "",
+    a.lease_end_date ?? "",
     a.latitude ?? "",
     a.longitude ?? "",
     a.location_note ?? "",
@@ -69,7 +72,9 @@ function downloadCsv(assets: AssetWithLocation[]) {
 function needsAttention(a: AssetWithLocation): boolean {
   const stale = a.status === "deployed" && (daysSince(a.scanned_at) === null || (daysSince(a.scanned_at) as number) >= STALE_SCAN_DAYS);
   const overdue = (daysUntil(a.next_inspection_date) ?? 1) < 0;
-  return stale || overdue;
+  const leaseDays = daysUntil(a.lease_end_date);
+  const leaseFlag = a.status === "deployed" && leaseDays !== null && leaseDays <= LEASE_WARNING_DAYS;
+  return stale || overdue || leaseFlag;
 }
 
 type TileFilter = AssetStatus | "attention" | "all";
@@ -200,6 +205,10 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
               {filtered.map((a, i) => {
                 const status = a.status as AssetStatus;
                 const attention = needsAttention(a);
+                const leaseDays = daysUntil(a.lease_end_date);
+                const leaseOverdue = status === "deployed" && leaseDays !== null && leaseDays < 0;
+                const leaseEndingSoon =
+                  status === "deployed" && leaseDays !== null && leaseDays >= 0 && leaseDays <= LEASE_WARNING_DAYS;
                 return (
                   <tr
                     key={a.id}
@@ -232,6 +241,16 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
                           {a.site_reference && <div className="truncate text-xs text-neutral-500">{a.site_reference}</div>}
                           {a.status === "deployed" && (
                             <div className="truncate text-xs text-neutral-400">{daysSince(a.deployed_at) ?? 0} days on site</div>
+                          )}
+                          {leaseOverdue && (
+                            <div className="truncate text-xs font-semibold text-red-600">
+                              Lease overdue {Math.abs(leaseDays as number)}d
+                            </div>
+                          )}
+                          {!leaseOverdue && leaseEndingSoon && (
+                            <div className="truncate text-xs font-semibold text-amber-700">
+                              Lease ends {leaseDays === 0 ? "today" : `in ${leaseDays}d`}
+                            </div>
                           )}
                         </>
                       ) : (

@@ -13,6 +13,7 @@ export default function AssetEditForm({ asset, onDone }: { asset: Asset; onDone:
   const [siteReference, setSiteReference] = useState(asset.site_reference);
   const [status, setStatus] = useState(asset.status);
   const [nextInspectionDate, setNextInspectionDate] = useState(asset.next_inspection_date ?? "");
+  const [leaseEndDate, setLeaseEndDate] = useState(asset.lease_end_date ?? "");
   const [quantity, setQuantity] = useState(String(asset.quantity));
   const [notes, setNotes] = useState(asset.notes);
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +34,7 @@ export default function AssetEditForm({ asset, onDone }: { asset: Asset; onDone:
           siteReference,
           status,
           nextInspectionDate: nextInspectionDate || null,
+          leaseEndDate: leaseEndDate || null,
           quantity: Number(quantity) || 1,
           notes,
         }),
@@ -76,6 +78,15 @@ export default function AssetEditForm({ asset, onDone }: { asset: Asset; onDone:
             type="date"
             value={nextInspectionDate}
             onChange={(e) => setNextInspectionDate(e.target.value)}
+            className="field"
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-sm font-medium text-neutral-700">Lease end date</label>
+          <input
+            type="date"
+            value={leaseEndDate}
+            onChange={(e) => setLeaseEndDate(e.target.value)}
             className="field"
           />
         </div>

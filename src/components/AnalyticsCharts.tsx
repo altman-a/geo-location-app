@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import type { CustomerActivity, DailyScanCount, NamedCount, StaleAsset, SummaryStats } from "@/lib/analytics";
-import { daysSince } from "@/lib/assetStatus";
+import type { CustomerActivity, DailyScanCount, LeaseAlert, NamedCount, StaleAsset, SummaryStats } from "@/lib/analytics";
+import { daysSince, daysUntil } from "@/lib/assetStatus";
 
 function StatTile({ label, value }: { label: string; value: number | string }) {
   return (
@@ -90,12 +90,14 @@ export default function AnalyticsCharts({
   topScanners,
   topCustomers,
   stale,
+  leaseAlerts,
 }: {
   stats: SummaryStats;
   daily: DailyScanCount[];
   topScanners: NamedCount[];
   topCustomers: CustomerActivity[];
   stale: StaleAsset[];
+  leaseAlerts: LeaseAlert[];
 }) {
   return (
     <div className="flex flex-col gap-5">
@@ -164,6 +166,52 @@ export default function AnalyticsCharts({
                           <span className="font-medium text-red-600">Never scanned</span>
                         ) : (
                           `${days} day${days === 1 ? "" : "s"} ago`
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Card title="Leases ending soon or overdue">
+        {leaseAlerts.length === 0 ? (
+          <EmptyState>No leases ending soon.</EmptyState>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[480px] text-left text-sm">
+              <thead className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                <tr>
+                  <th className="whitespace-nowrap py-2 pr-4">Asset</th>
+                  <th className="whitespace-nowrap py-2 pr-4">Customer</th>
+                  <th className="whitespace-nowrap py-2 pr-4">Lease Ends</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-100">
+                {leaseAlerts.map((a, i) => {
+                  const days = daysUntil(a.leaseEndDate);
+                  const overdue = days !== null && days < 0;
+                  return (
+                    <tr
+                      key={a.id}
+                      className={`transition-colors hover:bg-brand-50/60 ${i % 2 === 1 ? "bg-neutral-50/70" : "bg-white"}`}
+                    >
+                      <td className="max-w-[200px] truncate py-2 pr-4">
+                        <a href={`/assets/${a.id}`} className="font-medium text-brand-700 hover:underline">
+                          {a.name}
+                        </a>
+                      </td>
+                      <td className="max-w-[160px] truncate py-2 pr-4 text-neutral-600">{a.customerName || "—"}</td>
+                      <td className="whitespace-nowrap py-2 pr-4">
+                        {overdue ? (
+                          <span className="font-medium text-red-600">Overdue by {Math.abs(days as number)}d</span>
+                        ) : (
+                          <span className="font-medium text-amber-700">
+                            {days === 0 ? "Ends today" : `Ends in ${days}d`}
+                          </span>
                         )}
                       </td>
                     </tr>

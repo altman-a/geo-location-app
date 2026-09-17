@@ -21,6 +21,7 @@ export async function POST(req: NextRequest) {
     siteReference: typeof body?.siteReference === "string" ? body.siteReference : "",
     status: typeof body?.status === "string" ? body.status : undefined,
     nextInspectionDate: typeof body?.nextInspectionDate === "string" ? body.nextInspectionDate : null,
+    leaseEndDate: typeof body?.leaseEndDate === "string" ? body.leaseEndDate : null,
     quantity: typeof body?.quantity === "number" ? body.quantity : undefined,
   });
 
