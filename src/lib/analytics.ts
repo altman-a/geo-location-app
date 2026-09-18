@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { LEASE_WARNING_DAYS } from "./assetStatus";
+import { getAssetAlerts } from "./assetStatus";
 
 export type SummaryStats = {
   totalAssets: number;
@@ -73,10 +73,9 @@ export function getTopCustomers(limit = 8): CustomerActivity[] {
       `SELECT
          a.customer_name AS name,
          COUNT(DISTINCT a.id) AS assetCount,
-         (SELECT COUNT(*) FROM scans s
-            WHERE s.asset_id IN (SELECT id FROM assets WHERE customer_name = a.customer_name)
-         ) AS totalScans
+         COUNT(s.id) AS totalScans
        FROM assets a
+       LEFT JOIN scans s ON s.asset_id = a.id
        WHERE a.customer_name != ''
        GROUP BY a.customer_name
        ORDER BY assetCount DESC, totalScans DESC
@@ -85,8 +84,12 @@ export function getTopCustomers(limit = 8): CustomerActivity[] {
     .all(limit) as CustomerActivity[];
 }
 
+// Deployed assets that are actually "stale" by the same STALE_SCAN_DAYS
+// threshold the dashboard badge uses (getAssetAlerts) - filtering in SQL
+// only on "oldest last-scanned first" without that threshold used to let a
+// recently-scanned asset still show up here.
 export function getStaleDeployedAssets(limit = 10): StaleAsset[] {
-  return db
+  const rows = db
     .prepare(
       `SELECT
          a.id AS id,
@@ -94,19 +97,35 @@ export function getStaleDeployedAssets(limit = 10): StaleAsset[] {
          a.customer_name AS customerName,
          (SELECT MAX(scanned_at) FROM scans WHERE asset_id = a.id) AS lastScannedAt
        FROM assets a
-       WHERE a.status = 'deployed'
-       ORDER BY lastScannedAt ASC NULLS FIRST
-       LIMIT ?`
+       WHERE a.status = 'deployed'`
     )
-    .all(limit) as StaleAsset[];
+    .all() as StaleAsset[];
+
+  return rows
+    .filter(
+      (r) =>
+        getAssetAlerts({
+          status: "deployed",
+          lastScannedAt: r.lastScannedAt,
+          nextInspectionDate: null,
+          leaseEndDate: null,
+        }).isStale
+    )
+    .sort((a, b) => {
+      if (a.lastScannedAt === b.lastScannedAt) return 0;
+      if (a.lastScannedAt === null) return -1;
+      if (b.lastScannedAt === null) return 1;
+      return a.lastScannedAt.localeCompare(b.lastScannedAt);
+    })
+    .slice(0, limit);
 }
 
 // Deployed assets whose lease has already ended, or ends within the
-// LEASE_WARNING_DAYS window - ordered so the most overdue (oldest end date)
-// shows first.
+// LEASE_WARNING_DAYS window - same predicate as the dashboard/detail
+// lease badges (getAssetAlerts), ordered so the most overdue (oldest end
+// date) shows first.
 export function getLeaseAlerts(limit = 10): LeaseAlert[] {
-  const cutoff = new Date(Date.now() + LEASE_WARNING_DAYS * 24 * 60 * 60 * 1000).toISOString();
-  return db
+  const rows = db
     .prepare(
       `SELECT
          a.id AS id,
@@ -114,9 +133,20 @@ export function getLeaseAlerts(limit = 10): LeaseAlert[] {
          a.customer_name AS customerName,
          a.lease_end_date AS leaseEndDate
        FROM assets a
-       WHERE a.status = 'deployed' AND a.lease_end_date IS NOT NULL AND a.lease_end_date <= ?
-       ORDER BY a.lease_end_date ASC
-       LIMIT ?`
+       WHERE a.status = 'deployed' AND a.lease_end_date IS NOT NULL`
     )
-    .all(cutoff, limit) as LeaseAlert[];
+    .all() as LeaseAlert[];
+
+  return rows
+    .filter((r) => {
+      const alerts = getAssetAlerts({
+        status: "deployed",
+        lastScannedAt: null,
+        nextInspectionDate: null,
+        leaseEndDate: r.leaseEndDate,
+      });
+      return alerts.leaseOverdue || alerts.leaseEndingSoon;
+    })
+    .sort((a, b) => a.leaseEndDate.localeCompare(b.leaseEndDate))
+    .slice(0, limit);
 }

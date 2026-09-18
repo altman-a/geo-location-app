@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import FormField from "./FormField";
 
 export default function NewAssetForm() {
   const router = useRouter();
@@ -35,8 +36,7 @@ export default function NewAssetForm() {
 
   return (
     <form onSubmit={onSubmit} className="surface flex max-w-md flex-col gap-4 p-6">
-      <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-neutral-700">Asset name *</label>
+      <FormField label="Asset name *">
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -44,19 +44,17 @@ export default function NewAssetForm() {
           required
           className="field"
         />
-      </div>
+      </FormField>
       <div className="grid grid-cols-2 gap-4">
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-neutral-700">Type</label>
+        <FormField label="Type">
           <input
             value={assetType}
             onChange={(e) => setAssetType(e.target.value)}
             placeholder="e.g. Dumpster, Trailer, Generator"
             className="field"
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-neutral-700">Quantity</label>
+        </FormField>
+        <FormField label="Quantity">
           <input
             type="number"
             min={1}
@@ -64,17 +62,16 @@ export default function NewAssetForm() {
             onChange={(e) => setQuantity(e.target.value)}
             className="field"
           />
-        </div>
+        </FormField>
       </div>
       <p className="-mt-2 text-xs text-neutral-500">
         Leave at 1 for individually tracked equipment (dumpsters, trailers). Use a higher number to
         consolidate identical bulk items (gloves, tools) as one line - the QR label covers the whole batch,
         not each unit.
       </p>
-      <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-neutral-700">Notes</label>
+      <FormField label="Notes">
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="field" />
-      </div>
+      </FormField>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button type="submit" disabled={loading || !name.trim()} className="btn-primary self-start">
         {loading ? "Creating..." : "Create Asset & Print Label"}

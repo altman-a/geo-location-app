@@ -48,6 +48,10 @@ function normalizeQuantity(value: number | undefined): number {
   return Math.max(1, Math.round(value));
 }
 
+function trimmedOr(value: string | undefined, fallback: string): string {
+  return value !== undefined ? value.trim() : fallback;
+}
+
 export function createAsset(input: {
   name: string;
   assetType?: string;
@@ -125,11 +129,11 @@ export function updateAsset(
 
   const updated: Asset = {
     ...current,
-    name: input.name !== undefined ? input.name.trim() : current.name,
-    asset_type: input.assetType !== undefined ? input.assetType.trim() : current.asset_type,
-    notes: input.notes !== undefined ? input.notes.trim() : current.notes,
-    customer_name: input.customerName !== undefined ? input.customerName.trim() : current.customer_name,
-    site_reference: input.siteReference !== undefined ? input.siteReference.trim() : current.site_reference,
+    name: trimmedOr(input.name, current.name),
+    asset_type: trimmedOr(input.assetType, current.asset_type),
+    notes: trimmedOr(input.notes, current.notes),
+    customer_name: trimmedOr(input.customerName, current.customer_name),
+    site_reference: trimmedOr(input.siteReference, current.site_reference),
     status: nextStatus,
     deployed_at: deployedAt,
     next_inspection_date:

@@ -41,3 +41,49 @@ export const STALE_SCAN_DAYS = 14;
 
 // How close a lease end date has to be before it's flagged as "ending soon".
 export const LEASE_WARNING_DAYS = 3;
+
+export type AssetAlertInput = {
+  status: string;
+  lastScannedAt: string | null;
+  nextInspectionDate: string | null;
+  leaseEndDate: string | null;
+};
+
+export type AssetAlerts = {
+  lastScanDays: number | null;
+  isStale: boolean;
+  inspectionOverdue: boolean;
+  leaseDays: number | null;
+  leaseOverdue: boolean;
+  leaseEndingSoon: boolean;
+  needsAttention: boolean;
+};
+
+// Single source of truth for "is this asset worth checking on" - the
+// dashboard, asset detail page, and analytics all flag the same three
+// conditions (stale scan, overdue inspection, lease overdue/ending soon)
+// and previously re-derived them independently, which is how the
+// inspection/lease thresholds drifted between screens.
+export function getAssetAlerts(input: AssetAlertInput): AssetAlerts {
+  const deployed = input.status === "deployed";
+
+  const lastScanDays = daysSince(input.lastScannedAt);
+  const isStale = deployed && (lastScanDays === null || lastScanDays >= STALE_SCAN_DAYS);
+
+  const inspectionDays = daysUntil(input.nextInspectionDate);
+  const inspectionOverdue = inspectionDays !== null && inspectionDays < 0;
+
+  const leaseDays = daysUntil(input.leaseEndDate);
+  const leaseOverdue = deployed && leaseDays !== null && leaseDays < 0;
+  const leaseEndingSoon = deployed && leaseDays !== null && leaseDays >= 0 && leaseDays <= LEASE_WARNING_DAYS;
+
+  return {
+    lastScanDays,
+    isStale,
+    inspectionOverdue,
+    leaseDays,
+    leaseOverdue,
+    leaseEndingSoon,
+    needsAttention: isStale || inspectionOverdue || leaseOverdue || leaseEndingSoon,
+  };
+}

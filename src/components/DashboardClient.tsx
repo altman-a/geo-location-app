@@ -8,12 +8,11 @@ import {
   ASSET_STATUSES,
   STATUS_BADGE_CLASSES,
   STATUS_LABELS,
-  STALE_SCAN_DAYS,
-  LEASE_WARNING_DAYS,
   daysSince,
-  daysUntil,
+  getAssetAlerts,
   type AssetStatus,
 } from "@/lib/assetStatus";
+import { zebraRowClass, STICKY_HEAD_CLASS } from "@/lib/tableStyles";
 
 function toCsvValue(v: string | number | null | undefined): string {
   const s = v == null ? "" : String(v);
@@ -69,24 +68,32 @@ function downloadCsv(assets: AssetWithLocation[]) {
   URL.revokeObjectURL(url);
 }
 
-function needsAttention(a: AssetWithLocation): boolean {
-  const stale = a.status === "deployed" && (daysSince(a.scanned_at) === null || (daysSince(a.scanned_at) as number) >= STALE_SCAN_DAYS);
-  const overdue = (daysUntil(a.next_inspection_date) ?? 1) < 0;
-  const leaseDays = daysUntil(a.lease_end_date);
-  const leaseFlag = a.status === "deployed" && leaseDays !== null && leaseDays <= LEASE_WARNING_DAYS;
-  return stale || overdue || leaseFlag;
-}
-
 type TileFilter = AssetStatus | "attention" | "all";
 
 export default function DashboardClient({ assets }: { assets: AssetWithLocation[] }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<TileFilter>("all");
 
+  // Compute each asset's attention flags once per render instead of
+  // re-deriving them separately for filtering, the tile count, and each row.
+  const decorated = useMemo(
+    () =>
+      assets.map((a) => ({
+        asset: a,
+        alerts: getAssetAlerts({
+          status: a.status,
+          lastScannedAt: a.scanned_at,
+          nextInspectionDate: a.next_inspection_date,
+          leaseEndDate: a.lease_end_date,
+        }),
+      })),
+    [assets]
+  );
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return assets.filter((a) => {
-      if (filter === "attention" && !needsAttention(a)) return false;
+    return decorated.filter(({ asset: a, alerts }) => {
+      if (filter === "attention" && !alerts.needsAttention) return false;
       if (filter !== "all" && filter !== "attention" && a.status !== filter) return false;
       if (!q) return true;
       return (
@@ -97,11 +104,11 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
         a.site_reference.toLowerCase().includes(q)
       );
     });
-  }, [assets, query, filter]);
+  }, [decorated, query, filter]);
 
   const points = filtered
-    .filter((a) => a.latitude != null && a.longitude != null)
-    .map((a) => ({
+    .filter(({ asset: a }) => a.latitude != null && a.longitude != null)
+    .map(({ asset: a }) => ({
       id: a.id,
       name: a.name,
       latitude: a.latitude as number,
@@ -109,7 +116,7 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
       label: a.scanned_at ? `Last seen ${new Date(a.scanned_at).toLocaleString()}` : undefined,
     }));
 
-  const attentionCount = assets.filter(needsAttention).length;
+  const attentionCount = decorated.filter((d) => d.alerts.needsAttention).length;
 
   return (
     <div className="flex flex-col gap-5">
@@ -179,7 +186,7 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
               Clear filters
             </button>
           )}
-          <button onClick={() => downloadCsv(filtered)} className="btn-secondary">
+          <button onClick={() => downloadCsv(filtered.map((d) => d.asset))} className="btn-secondary">
             Export CSV (Excel)
           </button>
         </div>
@@ -188,7 +195,7 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
       <div className="surface overflow-hidden">
         <div className="max-h-[560px] overflow-auto">
           <table className="w-full min-w-[900px] text-left text-sm">
-            <thead className="table-sticky-head text-xs font-semibold uppercase tracking-wide text-neutral-500 shadow-[0_1px_0_rgba(0,0,0,0.06)]">
+            <thead className={STICKY_HEAD_CLASS}>
               <tr>
                 <th className="whitespace-nowrap px-4 py-3">Name</th>
                 <th className="whitespace-nowrap px-4 py-3">Status</th>
@@ -202,18 +209,10 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
-              {filtered.map((a, i) => {
+              {filtered.map(({ asset: a, alerts }, i) => {
                 const status = a.status as AssetStatus;
-                const attention = needsAttention(a);
-                const leaseDays = daysUntil(a.lease_end_date);
-                const leaseOverdue = status === "deployed" && leaseDays !== null && leaseDays < 0;
-                const leaseEndingSoon =
-                  status === "deployed" && leaseDays !== null && leaseDays >= 0 && leaseDays <= LEASE_WARNING_DAYS;
                 return (
-                  <tr
-                    key={a.id}
-                    className={`transition-colors hover:bg-brand-50/60 ${i % 2 === 1 ? "bg-neutral-50/70" : "bg-white"}`}
-                  >
+                  <tr key={a.id} className={zebraRowClass(i)}>
                     <td className="whitespace-nowrap px-4 py-3">
                       <Link href={`/assets/${a.id}`} className="font-medium text-brand-700 hover:underline">
                         {a.name}
@@ -227,7 +226,7 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
                         >
                           {STATUS_LABELS[status] ?? a.status}
                         </span>
-                        {attention && (
+                        {alerts.needsAttention && (
                           <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold uppercase text-amber-800">
                             Needs attention
                           </span>
@@ -242,14 +241,14 @@ export default function DashboardClient({ assets }: { assets: AssetWithLocation[
                           {a.status === "deployed" && (
                             <div className="truncate text-xs text-neutral-400">{daysSince(a.deployed_at) ?? 0} days on site</div>
                           )}
-                          {leaseOverdue && (
+                          {alerts.leaseOverdue && (
                             <div className="truncate text-xs font-semibold text-red-600">
-                              Lease overdue {Math.abs(leaseDays as number)}d
+                              Lease overdue {Math.abs(alerts.leaseDays as number)}d
                             </div>
                           )}
-                          {!leaseOverdue && leaseEndingSoon && (
+                          {!alerts.leaseOverdue && alerts.leaseEndingSoon && (
                             <div className="truncate text-xs font-semibold text-amber-700">
-                              Lease ends {leaseDays === 0 ? "today" : `in ${leaseDays}d`}
+                              Lease ends {alerts.leaseDays === 0 ? "today" : `in ${alerts.leaseDays}d`}
                             </div>
                           )}
                         </>

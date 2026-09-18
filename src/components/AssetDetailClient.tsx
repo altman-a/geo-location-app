@@ -5,14 +5,8 @@ import { useRouter } from "next/navigation";
 import MapLoader from "./MapLoader";
 import AssetEditForm from "./AssetEditForm";
 import type { Asset, AssetStatus, Scan } from "@/lib/assets";
-import {
-  STATUS_BADGE_CLASSES,
-  STATUS_LABELS,
-  STALE_SCAN_DAYS,
-  LEASE_WARNING_DAYS,
-  daysSince,
-  daysUntil,
-} from "@/lib/assetStatus";
+import { STATUS_BADGE_CLASSES, STATUS_LABELS, daysSince, getAssetAlerts } from "@/lib/assetStatus";
+import { zebraRowClass, STICKY_HEAD_CLASS } from "@/lib/tableStyles";
 
 export default function AssetDetailClient({ asset, scans }: { asset: Asset; scans: Scan[] }) {
   const router = useRouter();
@@ -33,14 +27,12 @@ export default function AssetDetailClient({ asset, scans }: { asset: Asset; scan
 
   const status = asset.status as AssetStatus;
   const dwellDays = daysSince(asset.deployed_at);
-  const lastScanDays = daysSince(scans[0]?.scanned_at ?? null);
-  const inspectionDays = daysUntil(asset.next_inspection_date);
-  const leaseDays = daysUntil(asset.lease_end_date);
-  const isStale = status === "deployed" && (lastScanDays === null || lastScanDays >= STALE_SCAN_DAYS);
-  const inspectionOverdue = inspectionDays !== null && inspectionDays < 0;
-  const leaseOverdue = status === "deployed" && leaseDays !== null && leaseDays < 0;
-  const leaseEndingSoon =
-    status === "deployed" && leaseDays !== null && leaseDays >= 0 && leaseDays <= LEASE_WARNING_DAYS;
+  const { lastScanDays, isStale, inspectionOverdue, leaseDays, leaseOverdue, leaseEndingSoon } = getAssetAlerts({
+    status: asset.status,
+    lastScannedAt: scans[0]?.scanned_at ?? null,
+    nextInspectionDate: asset.next_inspection_date,
+    leaseEndDate: asset.lease_end_date,
+  });
 
   async function onDelete() {
     if (!confirm(`Delete "${asset.name}" and its scan history? This can't be undone.`)) return;
@@ -133,7 +125,7 @@ export default function AssetDetailClient({ asset, scans }: { asset: Asset; scan
         <div className="surface overflow-hidden">
           <div className="max-h-[480px] overflow-auto">
             <table className="w-full min-w-[700px] text-left text-sm">
-              <thead className="table-sticky-head text-xs font-semibold uppercase tracking-wide text-neutral-500 shadow-[0_1px_0_rgba(0,0,0,0.06)]">
+              <thead className={STICKY_HEAD_CLASS}>
                 <tr>
                   <th className="whitespace-nowrap px-4 py-3">When</th>
                   <th className="whitespace-nowrap px-4 py-3">Photo</th>
@@ -145,7 +137,7 @@ export default function AssetDetailClient({ asset, scans }: { asset: Asset; scan
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {scans.map((s, i) => (
-                  <tr key={s.id} className={`transition-colors hover:bg-brand-50/60 ${i % 2 === 1 ? "bg-neutral-50/70" : "bg-white"}`}>
+                  <tr key={s.id} className={zebraRowClass(i)}>
                     <td className="whitespace-nowrap px-4 py-3 text-neutral-700">{new Date(s.scanned_at).toLocaleString()}</td>
                     <td className="whitespace-nowrap px-4 py-3">
                       {s.photo_path ? (

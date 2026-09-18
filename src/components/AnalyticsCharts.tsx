@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { CustomerActivity, DailyScanCount, LeaseAlert, NamedCount, StaleAsset, SummaryStats } from "@/lib/analytics";
 import { daysSince, daysUntil } from "@/lib/assetStatus";
+import { zebraRowClass } from "@/lib/tableStyles";
 
 function StatTile({ label, value }: { label: string; value: number | string }) {
   return (
@@ -153,7 +154,7 @@ export default function AnalyticsCharts({
                   return (
                     <tr
                       key={a.id}
-                      className={`transition-colors hover:bg-brand-50/60 ${i % 2 === 1 ? "bg-neutral-50/70" : "bg-white"}`}
+                      className={zebraRowClass(i)}
                     >
                       <td className="max-w-[200px] truncate py-2 pr-4">
                         <a href={`/assets/${a.id}`} className="font-medium text-brand-700 hover:underline">
@@ -197,7 +198,7 @@ export default function AnalyticsCharts({
                   return (
                     <tr
                       key={a.id}
-                      className={`transition-colors hover:bg-brand-50/60 ${i % 2 === 1 ? "bg-neutral-50/70" : "bg-white"}`}
+                      className={zebraRowClass(i)}
                     >
                       <td className="max-w-[200px] truncate py-2 pr-4">
                         <a href={`/assets/${a.id}`} className="font-medium text-brand-700 hover:underline">

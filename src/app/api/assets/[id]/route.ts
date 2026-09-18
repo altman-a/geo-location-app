@@ -12,7 +12,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!getAssetWithLocation(id)) {
+  const current = getAssetWithLocation(id);
+  if (!current) {
     return NextResponse.json({ error: "Asset not found" }, { status: 404 });
   }
 
@@ -37,7 +38,24 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     quantity: typeof body?.quantity === "number" ? body.quantity : undefined,
   });
 
-  return NextResponse.json({ asset: getAssetWithLocation(id) ?? asset });
+  // A PATCH only ever touches asset columns, never scan/location data, so
+  // the location fields already fetched above are still current - no need
+  // for a second getAssetWithLocation round-trip just to re-attach them.
+  return NextResponse.json({
+    asset: asset
+      ? {
+          ...asset,
+          latitude: current.latitude,
+          longitude: current.longitude,
+          accuracy: current.accuracy,
+          location_note: current.location_note,
+          photo_path: current.photo_path,
+          scanned_by: current.scanned_by,
+          scanned_at: current.scanned_at,
+          scan_count: current.scan_count,
+        }
+      : current,
+  });
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Asset } from "@/lib/assets";
 import { ASSET_STATUSES, STATUS_LABELS } from "@/lib/assetStatus";
+import FormField from "./FormField";
 
 export default function AssetEditForm({ asset, onDone }: { asset: Asset; onDone: () => void }) {
   const router = useRouter();
@@ -54,16 +55,13 @@ export default function AssetEditForm({ asset, onDone }: { asset: Asset; onDone:
   return (
     <form onSubmit={onSubmit} className="surface flex flex-col gap-4 p-6">
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-neutral-700">Asset name</label>
+        <FormField label="Asset name">
           <input value={name} onChange={(e) => setName(e.target.value)} required className="field" />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-neutral-700">Type</label>
+        </FormField>
+        <FormField label="Type">
           <input value={assetType} onChange={(e) => setAssetType(e.target.value)} className="field" />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-neutral-700">Status</label>
+        </FormField>
+        <FormField label="Status">
           <select value={status} onChange={(e) => setStatus(e.target.value)} className="field">
             {ASSET_STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -71,45 +69,40 @@ export default function AssetEditForm({ asset, onDone }: { asset: Asset; onDone:
               </option>
             ))}
           </select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-neutral-700">Next inspection due</label>
+        </FormField>
+        <FormField label="Next inspection due">
           <input
             type="date"
             value={nextInspectionDate}
             onChange={(e) => setNextInspectionDate(e.target.value)}
             className="field"
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-neutral-700">Lease end date</label>
+        </FormField>
+        <FormField label="Lease end date">
           <input
             type="date"
             value={leaseEndDate}
             onChange={(e) => setLeaseEndDate(e.target.value)}
             className="field"
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-neutral-700">Customer</label>
+        </FormField>
+        <FormField label="Customer">
           <input
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
             placeholder="Who has this asset right now"
             className="field"
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-neutral-700">Job / site reference</label>
+        </FormField>
+        <FormField label="Job / site reference">
           <input
             value={siteReference}
             onChange={(e) => setSiteReference(e.target.value)}
             placeholder="PO #, job name, etc."
             className="field"
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-neutral-700">Quantity</label>
+        </FormField>
+        <FormField label="Quantity">
           <input
             type="number"
             min={1}
@@ -117,13 +110,12 @@ export default function AssetEditForm({ asset, onDone }: { asset: Asset; onDone:
             onChange={(e) => setQuantity(e.target.value)}
             className="field"
           />
-        </div>
+        </FormField>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-neutral-700">Notes</label>
+      <FormField label="Notes">
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="field" />
-      </div>
+      </FormField>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 

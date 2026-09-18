@@ -52,7 +52,6 @@ function init(): Database.Database {
   addColumnIfMissing(db, "assets", "quantity", "INTEGER NOT NULL DEFAULT 1");
   addColumnIfMissing(db, "assets", "lease_end_date", "TEXT");
   addColumnIfMissing(db, "scans", "photo_path", "TEXT");
-  db.exec(`UPDATE assets SET status = 'available' WHERE status = 'active'`);
 
   return db;
 }
